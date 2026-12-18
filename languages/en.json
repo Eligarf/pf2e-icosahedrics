@@ -1,61 +1,36 @@
 {
-  "pf2e-d20-slices": {
-    "notifications": {
-      "createSession": "Session {SessionUuid} created",
-      "terminateSession": "Session {SessionUuid} terminated",
-      "updated": "Updated PF2e d20 Slices data from {oldVersion} to {moduleVersion}",
-      "erased": "All roll data erased",
-      "stopSession": "Session must be stopped before log can be transferred"
+  "pf2e-icosahedrics": {
+    "journal": {
+      "record": "Scan Chat Messages for d20 Rolls",
+      "histogram": "Icosahedrics Histogram"
     },
-    "control": {
-      "title": "PF2e d20 Slices",
-      "startLogging": "Start logging rolls",
-      "stopLogging": "Pause logging rolls",
-      "endSession": "End session",
-      "histogram": "Show roll histogram",
-      "timeline": "Show roll timeline",
-      "erase": "Erase all rolls"
-    },
-    "dialog": {
-      "erase": {
-        "content": "Confirm erasing all rolls?"
-      },
-      "transfer": {
-        "name": "Transfer logs",
-        "hint": "Transfer logs from one user to another",
-        "from": "Transfer logs from user",
-        "to": "to user"
-      }
+    "flush": {
+      "title": "PF2e Icosahedrics",
+      "content": "There are {count} d20 rolls that haven't been recorded prior to chat flush. Do you want to record these as a session?",
+      "record": "Record",
+      "skip": "Skip"
     },
     "histogram": {
       "title": "Rolls histogram",
       "sessions": "Sessions",
       "users": "Users",
       "types": "Types",
-      "slices": "Slices",
+      "domains": "Domains",
       "versus": "Versus Mode",
-      "versus-checkbox": "Filter users using who was targeted rather than who rolled"
+      "versus-checkbox": "SMI vs PSM"
     },
-    "timeline": {
-      "title": "Rolls timeline"
-    },
-    "unlocked": {
-      "name": "Unlock Module",
-      "hint": "Unlock module functionality. Reload is required if changed"
+    "config": {
+      "debug": "Debug"
     },
     "logLevel": {
-      "name": "Logging Level",
-      "none": "No logging",
+      "name": "Log Level",
+      "none": "No Logging",
       "debug": "Debug level",
       "log": "Log level"
     },
     "schema": {
       "name": "Schema Version",
       "hint": "Set this to a previous version to force a data migration from the specified version to the current version"
-    },
-    "config": {
-      "logging": "Logging",
-      "debug": "Debug Options"
     }
   }
 }

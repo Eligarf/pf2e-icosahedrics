@@ -1,13 +1,79 @@
-import { log, interpolateString, getGM } from "./main.js";
-export { doHistogram };
-
-const MODULE_ID = "pf2e-d20-slices";
+import { debuglog, log, interpolateString, getGM } from "./utils.js";
+import { MODULE_ID } from "./const.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
+function getDos(d20, margin) {
+  let dos;
+  if (margin >= 10) dos = 3;
+  else if (margin >= 0) dos = 2;
+  else if (margin <= -10) dos = 0;
+  else dos = 1;
+  if (d20 === 20) dos = Math.min(3, dos + 1);
+  else if (d20 === 1) dos = Math.max(0, dos - 1);
+  return dos;
+}
+
+function computeWinningFaces(needs) {
+  if (needs <= -9) return 20;
+  else if (needs <= 1) return 19;
+  else if (needs <= 20) return 21 - needs;
+  else if (needs <= 30) return 1;
+  return 0;
+}
+
+function computePartialPsm(d20, needs) {
+  const margin = d20 - target;
+  const dos = getDos(d20, margin);
+  if (dos >= 2) {
+    return dos === 2 && margin === 9 ? 8 : 0;
+  }
+
+  let basePsm;
+  if (d20 === 1 && margin >= 0) basePsm = 15;
+  else if (margin === -10) basePsm = 12;
+  else if (margin === -1) basePsm = 10;
+  else if (dos === 0) basePsm = 9;
+  else basePsm = Math.max(1, 10 + margin);
+
+  const winningFaces = computeWinningFaces(needs);
+  const successChance = winningFaces / 20;
+
+  return basePsm + (1 + successChance);
+}
+
+function computePsm(original, needs, reroll = -1) {
+  const originalPsm = computePartialPsm(original, needs);
+  if (reroll === -1) return Math.round(originalPsm * 10) / 10;
+  if (getDos(reroll, target) >= 2) {
+    return Math.round(originalPsm * 5) / 10;
+  }
+  const rerollPsm = computePartialPsm(reroll, needs);
+  const betrayalMultiplier = reroll <= original ? 2.0 : 1.5;
+  return Math.round((originalPsm + rerollPsm) * betrayalMultiplier * 10) / 10;
+}
+
+function computeSmi(d20, needs) {
+  const margin = d20 - target;
+  const dos = getDos(d20, margin);
+  if (dos <= 1) return 0;
+
+  let baseSmi;
+  if (d20 === 20 && margin <= 0) baseSmi = 15;
+  else if (margin === 10) baseSmi = 12;
+  else if (margin === 0) baseSmi = 10;
+  else if (dos === 3) baseSmi = 9;
+  else baseSmi = Math.max(1, 9 - margin);
+
+  const winningFaces = computeWinningFaces(needs);
+  const successChance = winningFaces / 20;
+
+  return Math.round(10 * (baseSmi + (2 - successChance))) / 10;
+}
+
 var gHistogram;
 
-async function doHistogram() {
+export async function doHistogram() {
   if (gHistogram) gHistogram.close();
   else gHistogram = new Histogram();
   gHistogram.render(true);
@@ -19,7 +85,7 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
 
     this.users = {};
     this.types = {};
-    this.slices = {};
+    this.domains = {};
     this.session = null;
     this.sessions = { all: { started: "All Sessions", selected: false } };
     this.versus = false;
@@ -36,7 +102,7 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
     actions: {
       onUser: Histogram.onUser,
       onType: Histogram.onType,
-      onSlice: Histogram.onSlice,
+      onDomain: Histogram.onDomain,
       onVersus: Histogram.onVersus,
     },
     window: {
@@ -56,28 +122,28 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
     },
   };
 
-  static async onUser(event, target) {
+  static async onUser(_event, target) {
     let { name, checked } = target;
     name = name.split("-").slice(1).join("-");
     this.users[name].enabled = checked;
     await this.render();
   }
 
-  static async onType(event, target) {
+  static async onType(_event, target) {
     let { name, checked } = target;
     name = name.split("-").slice(1).join("-");
     this.types[name].enabled = checked;
     await this.render();
   }
 
-  static async onSlice(event, target) {
+  static async onDomain(_event, target) {
     let { name, checked } = target;
     name = name.split("-").slice(1).join("-");
-    this.slices[name].enabled = checked;
+    this.domains[name].enabled = checked;
     await this.render();
   }
 
-  static async onVersus(event, target) {
+  static async onVersus(_event, target) {
     let { name, checked } = target;
     name = name.split("-").slice(1).join("-");
     this.versus = checked;
@@ -86,20 +152,20 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
 
   filter(context, rawResults) {
     let results = {};
-    const inSlices = Object.entries(context.slices).filter(
-      ([k, v]) => v.enabled,
+    const inDomains = Object.entries(context.domains).filter(
+      ([_k, v]) => v.enabled,
     );
     const multiRoller =
-      Object.entries(context.users).filter(([k, v]) => v.enabled).length > 1;
+      Object.entries(context.users).filter(([_k, v]) => v.enabled).length > 1;
     const multiType =
-      Object.entries(context.types).filter(([k, v]) => v.enabled).length > 1;
+      Object.entries(context.types).filter(([_k, v]) => v.enabled).length > 1;
 
-    let slices = {};
-    function accrueSlice(slice) {
-      if (["all", "check"].includes(slice)) return;
-      if (slice in slices) return;
-      slices[slice] = {
-        enabled: context.slices[slice].enabled,
+    let domains = {};
+    function accrueDomain(domain) {
+      if (["all", "check"].includes(domain)) return;
+      if (domain in domains) return;
+      domains[domain] = {
+        enabled: context.domains[domain].enabled,
       };
     }
 
@@ -111,15 +177,15 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
           if (!context.users[r.rollerId].enabled) return false;
         }
         if (!context.types[r.type].enabled) return false;
-        for (let [k] of inSlices) {
-          if (!r?.slices?.includes(k)) return false;
+        for (let [k] of inDomains) {
+          if (!r?.domains?.includes(k)) return false;
         }
         if (context.session !== "all" && r.session !== context.session)
           return false;
 
-        if (r.slices)
-          for (let d of r.slices) {
-            accrueSlice(d);
+        if (r.domains)
+          for (let d of r.domains) {
+            accrueDomain(d);
           }
         return true;
       });
@@ -212,13 +278,14 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
     }
     context.multiRoller = multiRoller;
     context.multiType = multiType;
-    context.slices = Object.fromEntries(
-      Object.entries(slices).sort((a, b) => {
+    context.domains = Object.fromEntries(
+      Object.entries(domains).sort((a, b) => {
         if (a[0] < b[0]) return -1;
         if (a[0] > b[0]) return 1;
         return 0;
       }),
     );
+    debuglog("filterResults", { context, rawResults, results });
     return results;
   }
 
@@ -255,10 +322,10 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
         enabled: true,
       };
     }
-    function accrueSlice(slices, slice) {
-      if (["all", "check"].includes(slice)) return;
-      if (slice in slices) return;
-      slices[slice] = {
+    function accrueDomain(domains, domain) {
+      if (["all", "check"].includes(domain)) return;
+      if (domain in domains) return;
+      domains[domain] = {
         enabled: false,
       };
     }
@@ -278,9 +345,9 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
         if (!i.vsId) i.vsId = gm.id;
         accrueUserName(this.users, i.vsId);
         accrueType(this.types, i.type);
-        if (i.slices)
-          for (let d of i.slices) {
-            accrueSlice(this.slices, d);
+        if (i.domains)
+          for (let d of i.domains) {
+            accrueDomain(this.domains, d);
           }
         accrueSession(this.sessions, i.session);
       }
@@ -313,8 +380,8 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
       }),
     );
 
-    this.slices = Object.fromEntries(
-      Object.entries(this.slices).sort((a, b) => {
+    this.domains = Object.fromEntries(
+      Object.entries(this.domains).sort((a, b) => {
         if (a[0] < b[0]) return -1;
         if (a[0] > b[0]) return 1;
         return 0;
@@ -327,7 +394,7 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
       sessions: this.sessions,
       users: this.users,
       types: this.types,
-      slices: this.slices,
+      domains: this.domains,
       versus: this.versus,
     };
     context.filteredResults = this.filter(context, results);
@@ -335,7 +402,7 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
     return context;
   }
 
-  _onRender(context, options) {
+  _onRender(_context, _options) {
     const sessionElement = this.element.querySelector(".session");
     sessionElement.addEventListener("change", async (event) => {
       const selection = event.target?.value;
@@ -345,7 +412,7 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
     });
   }
 
-  static async #onSubmit(event, form, formData) {
+  static async #onSubmit(_event, _form, formData) {
     const object = formData.object;
   }
 }

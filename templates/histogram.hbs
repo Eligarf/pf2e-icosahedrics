@@ -1,6 +1,6 @@
 <div>
   <table
-    class="pf2e-d20-slices-histogram"
+    class="pf2e-icosahedrics-histogram"
     border="0"
     cellpadding="0"
     cellspacing="0"
@@ -8,9 +8,9 @@
   >
     <tr>
       {{#each filteredResults}}
-        <td class="pf2e-d20-slices-histogram-col">
+        <td class="pf2e-icosahedrics-histogram-col">
           <table
-            class="pf2e-d20-slices-bar"
+            class="pf2e-icosahedrics-bar"
             border="0"
             cellpadding="0"
             cellspacing="0"
@@ -18,33 +18,33 @@
           >
             {{#if criticalSuccesses}}
               <tr>
-                <td class="pf2e-d20-slices-success-critical"><span data-tooltip="<div><table>{{#each criticalSuccesses.tooltip}}<tr>{{#if roller}}<td>{{roller}}:</td>{{/if}}{{#if type}}<td>{{type}}:</td>{{/if}}<td>{{needed}}</td></tr>{{/each}}</table><div>">
+                <td class="pf2e-icosahedrics-success-critical"><span data-tooltip="<div><table>{{#each criticalSuccesses.tooltip}}<tr>{{#if roller}}<td>{{roller}}:</td>{{/if}}{{#if type}}<td>{{type}}:</td>{{/if}}<td>{{needed}}</td></tr>{{/each}}</table><div>">
                     {{criticalSuccesses.count}}
                   </span></td>
               </tr>
             {{/if}}
             {{#if successes}}
               <tr>
-                <td class="pf2e-d20-slices-success"><span data-tooltip="<div><table>{{#each successes.tooltip}}<tr>{{#if roller}}<td>{{roller}}:</td>{{/if}}{{#if type}}<td>{{type}}:</td>{{/if}}<td>{{needed}}</td></tr>{{/each}}</table><div>">
+                <td class="pf2e-icosahedrics-success"><span data-tooltip="<div><table>{{#each successes.tooltip}}<tr>{{#if roller}}<td>{{roller}}:</td>{{/if}}{{#if type}}<td>{{type}}:</td>{{/if}}<td>{{needed}}</td></tr>{{/each}}</table><div>">
                     {{successes.count}}</span></td>
               </tr>
             {{/if}}
             {{#if failures}}
               <tr>
-                <td class="pf2e-d20-slices-failure"><span data-tooltip="<div><table>{{#each failures.tooltip}}<tr>{{#if roller}}<td>{{roller}}:</td>{{/if}}{{#if type}}<td>{{type}}:</td>{{/if}}<td>{{needed}}</td></tr>{{/each}}</table><div>">
+                <td class="pf2e-icosahedrics-failure"><span data-tooltip="<div><table>{{#each failures.tooltip}}<tr>{{#if roller}}<td>{{roller}}:</td>{{/if}}{{#if type}}<td>{{type}}:</td>{{/if}}<td>{{needed}}</td></tr>{{/each}}</table><div>">
                     {{failures.count}}</span></td>
               </tr>
             {{/if}}
             {{#if criticalFailures}}
               <tr>
-                <td class="pf2e-d20-slices-failure-critical"><span data-tooltip="<div><table>{{#each criticalFailures.tooltip}}<tr>{{#if roller}}<td>{{roller}}:</td>{{/if}}{{#if type}}<td>{{type}}:</td>{{/if}}<td>{{needed}}</td></tr>{{/each}}</table><div>">
+                <td class="pf2e-icosahedrics-failure-critical"><span data-tooltip="<div><table>{{#each criticalFailures.tooltip}}<tr>{{#if roller}}<td>{{roller}}:</td>{{/if}}{{#if type}}<td>{{type}}:</td>{{/if}}<td>{{needed}}</td></tr>{{/each}}</table><div>">
                   
                     {{criticalFailures.count}}</span></td>
               </tr>
             {{/if}}
             {{#if unknowns}}
               <tr>
-                <td class="pf2e-d20-slices-unknown"><span data-tooltip="<div><table>{{#each unknowns.tooltip}}<tr>{{#if roller}}:<td>{{roller}}</td>{{/if}}{{#if type}}<td>{{type}}</td>{{/if}}</tr>{{/each}}</table><div>">
+                <td class="pf2e-icosahedrics-unknown"><span data-tooltip="<div><table>{{#each unknowns.tooltip}}<tr>{{#if roller}}:<td>{{roller}}</td>{{/if}}{{#if type}}<td>{{type}}</td>{{/if}}</tr>{{/each}}</table><div>">
                   {{unknowns.count}}</span></td>
               </tr>
             {{/if}}
@@ -61,12 +61,12 @@
   <br />
   <div>
     <div>
-      <h3>{{localize "pf2e-d20-slices.histogram.versus"}}</h3>
+      <h3>{{localize "pf2e-icosahedrics.histogram.versus"}}</h3>
       <input data-action="onVersus" type="checkbox" name="versus", {{checked versus}}/>
-      <label>{{localize "pf2e-d20-slices.histogram.versus-checkbox"}}
+      <label>{{localize "pf2e-icosahedrics.histogram.versus-checkbox"}}
     </div>
     <div>
-      <h3>{{localize "pf2e-d20-slices.histogram.users"}}</h3>
+      <h3>{{localize "pf2e-icosahedrics.histogram.users"}}</h3>
       {{#each users}}
         <input
           data-action="onUser"
@@ -79,7 +79,7 @@
     </div>
     <br />
     <div>
-      <h3>{{localize "pf2e-d20-slices.histogram.types"}}</h3>
+      <h3>{{localize "pf2e-icosahedrics.histogram.types"}}</h3>
       {{#each types}}
         <input
           data-action="onType"
@@ -92,7 +92,7 @@
     </div>
     <br />
     <div>
-      <h3>{{localize "pf2e-d20-slices.histogram.sessions"}}</h3>
+      <h3>{{localize "pf2e-icosahedrics.histogram.sessions"}}</h3>
       <select name="session" class="session">
         {{#each sessions}}
           <option value="{{@key}}" {{#if selected}}selected{{/if}}>{{started}}</option>
@@ -101,12 +101,12 @@
     </div>
     <br />
     <div>
-      <h3>{{localize "pf2e-d20-slices.histogram.slices"}}</h3>
-      {{#each slices}}
+      <h3>{{localize "pf2e-icosahedrics.histogram.domains"}}</h3>
+      {{#each domains}}
         <input
-          data-action="onSlice"
+          data-action="onDomain"
           type="checkbox"
-          name="slice-{{@key}}"
+          name="domain-{{@key}}"
           {{checked enabled}}
         />
         <label>{{@key}}</label>

@@ -1,3 +1,19 @@
+# v2.0.0-alpha3
+
+- Intercept chat flush, scan for new d20 rolls, then ask to record them as a new session if some are found before proceeding with flush
+
+# v2.0.0-alpha2
+
+- Handle multi-GM gracefully
+- Add roller list to session text summary
+
+# v2.0.0-alpha1
+
+- Dump live logging and switch over to scan of chat log
+- Record sessions into journal
+- Add Polyhedral Spite Metric and Stochastic Malice Index calculations
+- Record actor IDs for player-controlled actors, allowing them to be filtered just like domains
+
 # v0.15.0
 
 - get rid of the stupid static variables in Histogram
@@ -25,7 +41,7 @@
 
 # v0.12.0
 
-- Filter slice lists to only show slices that apply post-filter
+- Filter domain lists to only show domains that apply post-filter
 
 # v0.11.1
 
@@ -33,12 +49,12 @@
 
 # v0.11.0
 
-- Changed name to pf2e-d20-slices
+- Changed name to pf2e-d20-domains
 
 # v0.10.0
 
 - Add CSS
-- Add slice checkboxes
+- Add domain checkboxes
 
 # v0.9.0
 

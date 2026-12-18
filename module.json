@@ -1,7 +1,7 @@
 {
-  "id": "pf2e-d20-slices",
-  "title": "PF2e d20 Slices",
-  "description": "This module logs the selectors associated with your PF2e d20 rolls in addition to action type, DC, target, and success level, and provides analysis modes to truly show the quality of the spite that d20s bear for their rollers/targets. (Analyses not guaranteed to contain actual science)",
+  "id": "pf2e-icosahedrics",
+  "title": "PF2e Icosahedrics",
+  "description": "This module records PF2e d20 rolls (including domains, action type, DC, target, etc.), allowing you to drill down into specific domains when showing the histogram of recorded results",
   "authors": [
     {
       "name": "Rule",
@@ -10,7 +10,7 @@
       "ko-fi": "rule671908"
     }
   ],
-  "version": "0.16.0",
+  "version": "2.0.0-alpha3",
   "compatibility": {
     "minimum": "14",
     "maximum": "14",
@@ -32,10 +32,18 @@
           "verified": "1.7"
         }
       }
+    ],
+    "requires": [
+      {
+        "id": "lib-wrapper",
+        "type": "module",
+        "manifest": "https://github.com/ruipin/fvtt-lib-wrapper/releases/latest/download/module.json",
+        "compatibility": {}
+      }
     ]
   },
-  "esmodules": ["esmodules/main.js", "esmodules/logger.js"],
-  "styles": ["styles/style.css"],
+  "esmodules": ["src/main.js", "src/recorder.js"],
+  "styles": ["src/style.css"],
   "languages": [
     {
       "lang": "en",
@@ -45,11 +53,11 @@
     }
   ],
   "socket": true,
-  "url": "https://github.com/Eligarf/pf2e-d20-slices",
+  "url": "https://github.com/Eligarf/pf2e-icosahedrics",
   "manifest": "replaced",
   "download": "replaced",
   "changelog": "replaced",
-  "bugs": "https://github.com/Eligarf/pf2e-d20-slices/issues",
+  "bugs": "https://github.com/Eligarf/pf2e-icosahedrics/issues",
   "readme": "replaced",
   "license": "replaced"
 }

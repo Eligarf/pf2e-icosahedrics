@@ -1,13 +1,11 @@
-import { log, interpolateString } from "./main.js";
-export { doTimeline };
-
-const MODULE_ID = "pf2e-d20-slices";
+import { MODULE_ID } from "./const.js";
+import { log } from "./main.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 let gTimeline;
 
-async function doTimeline() {
+export async function doTimeline() {
   if (gTimeline) await gTimeline?.close();
   else gTimeline = new Timeline();
   gTimeline.render(true);

@@ -1,41 +1,41 @@
-.pf2e-d20-slices-histogram {
+.pf2e-icosahedrics-histogram {
   border: none;
   border-collapse: collapse;
   width: 100%;
 }
 
-.pf2e-d20-slices-histogram-col {
+.pf2e-icosahedrics-histogram-col {
   padding: 2px;
   vertical-align: bottom;
 }
 
-.pf2e-d20-slices-bar {
+.pf2e-icosahedrics-bar {
   border: none;
   border-collapse: collapse;
   width: 20px;
 }
 
-.pf2e-d20-slices-success-critical {
+.pf2e-icosahedrics-success-critical {
   height: 10px;
   background-color: green;
 }
 
-.pf2e-d20-slices-success {
+.pf2e-icosahedrics-success {
   height: 10px;
   background-color: blue;
 }
 
-.pf2e-d20-slices-failure {
+.pf2e-icosahedrics-failure {
   height: 10px;
   background-color: orange;
 }
 
-.pf2e-d20-slices-failure-critical {
+.pf2e-icosahedrics-failure-critical {
   height: 10px;
   background-color: red;
 }
 
-.pf2e-d20-slices-unknown {
+.pf2e-icosahedrics-unknown {
   height: 10px;
   background-color: gray;
 }
