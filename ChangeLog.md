@@ -1,3 +1,7 @@
+# v2.0.0-alpha4
+
+- Hook up initial crappy histogram - only partial functioning on filter checkboxes
+
 # v2.0.0-alpha3
 
 - Intercept chat flush, scan for new d20 rolls, then ask to record them as a new session if some are found before proceeding with flush

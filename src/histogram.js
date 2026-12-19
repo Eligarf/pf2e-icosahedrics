@@ -73,22 +73,23 @@ function computeSmi(d20, needs) {
 
 var gHistogram;
 
-export async function doHistogram() {
-  if (gHistogram) gHistogram.close();
-  else gHistogram = new Histogram();
+export async function doHistogram(journal) {
+  if (!gHistogram) gHistogram = new Histogram(journal);
   gHistogram.render(true);
 }
 
 class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
-  constructor(object, options = {}) {
-    super(object, options);
+  constructor(journal, options = {}) {
+    super(journal, options);
 
-    this.users = {};
+    this.journal = journal;
+    this.rollers = {};
     this.types = {};
     this.domains = {};
-    this.session = null;
-    this.sessions = { all: { started: "All Sessions", selected: false } };
-    this.versus = false;
+    this.sessions = {
+      all: { name: "All Sessions", timestamp: Infinity, enabled: false },
+    };
+    this.mode = "psm";
   }
 
   static DEFAULT_OPTIONS = {
@@ -100,15 +101,20 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
       closeOnSubmit: false,
     },
     actions: {
-      onUser: Histogram.onUser,
+      onSession: Histogram.onSession,
+      onRoller: Histogram.onRoller,
       onType: Histogram.onType,
       onDomain: Histogram.onDomain,
-      onVersus: Histogram.onVersus,
+      onMode: Histogram.onMode,
     },
     window: {
       icon: "fas fa-chart",
       title: `${MODULE_ID}.histogram.title`,
       resizable: true,
+    },
+    position: {
+      width: 1100,
+      height: "auto",
     },
   };
 
@@ -122,10 +128,17 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
     },
   };
 
-  static async onUser(_event, target) {
+  static async onSession(_event, target) {
     let { name, checked } = target;
     name = name.split("-").slice(1).join("-");
-    this.users[name].enabled = checked;
+    this.sessions[name].enabled = checked;
+    await this.render();
+  }
+
+  static async onRoller(_event, target) {
+    let { name, checked } = target;
+    name = name.split("-").slice(1).join("-");
+    this.rollers[name].enabled = checked;
     await this.render();
   }
 
@@ -143,20 +156,25 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
     await this.render();
   }
 
-  static async onVersus(_event, target) {
+  static async onMode(_event, target) {
     let { name, checked } = target;
     name = name.split("-").slice(1).join("-");
-    this.versus = checked;
+    this.mode = checked ? "smi" : "psm";
     await this.render();
   }
 
-  filter(context, rawResults) {
+  filter(context, allRolls) {
     let results = {};
     const inDomains = Object.entries(context.domains).filter(
       ([_k, v]) => v.enabled,
     );
-    const multiRoller =
-      Object.entries(context.users).filter(([_k, v]) => v.enabled).length > 1;
+    const inRollers = Object.entries(context.rollers).filter(
+      ([_k, v]) => v.enabled,
+    );
+    const inSessions = Object.entries(context.sessions).filter(
+      ([_k, v]) => v.enabled,
+    );
+
     const multiType =
       Object.entries(context.types).filter(([_k, v]) => v.enabled).length > 1;
 
@@ -168,152 +186,172 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
         enabled: context.domains[domain].enabled,
       };
     }
+    let rollers = {};
+    function accrueRoller(roller) {
+      if (roller in rollers) return;
+      rollers[roller] = {
+        enabled: context.rollers[roller].enabled,
+      };
+    }
+    let sessions = {};
+    function accrueSession(session) {
+      if (session in sessions) return;
+      sessions[session] = {
+        enabled: context.sessions[session].enabled,
+      };
+    }
 
-    for (let f of Object.keys(rawResults)) {
-      const rolls = rawResults[f]?.rolls?.filter((r) => {
-        if (context.versus) {
-          if (!context.users[r.vsId].enabled) return false;
-        } else {
-          if (!context.users[r.rollerId].enabled) return false;
-        }
+    for (let f of Object.keys(allRolls)) {
+      const rolls = allRolls[f].filter((r) => {
+        // First filter
         if (!context.types[r.type].enabled) return false;
-        for (let [k] of inDomains) {
-          if (!r?.domains?.includes(k)) return false;
+        for (let [k] of inSessions) {
+          if (r.session !== k) return false;
         }
-        if (context.session !== "all" && r.session !== context.session)
-          return false;
-
-        if (r.domains)
-          for (let d of r.domains) {
-            accrueDomain(d);
+        for (let [k] of inDomains) {
+          const domains = r.domains;
+          if (!domains) return false;
+          if (!domains.includes(k)) return false;
+        }
+        for (let [k] of inRollers) {
+          switch (context.mode) {
+            case "psm":
+              const sources = r.sources;
+              if (!sources) return false;
+              if (!sources.includes(k)) return false;
+              break;
+            case "smi":
+              const targets = r.targets;
+              if (!targets) return false;
+              if (!targets.includes(k)) return false;
+              break;
           }
+        }
+
+        // Then accrue
+        accrueSession(r.session);
+        for (let d of r.domains ?? []) {
+          accrueDomain(d);
+        }
+        switch (context.mode) {
+          case "psm":
+            for (let s of r.sources ?? []) {
+              accrueRoller(s);
+            }
+            break;
+          case "smi":
+            for (let t of r.targets ?? []) {
+              accrueRoller(t);
+            }
+            break;
+        }
         return true;
       });
 
-      const critFails = rolls?.filter((r) => r?.dos === "criticalFailure");
-      const fails = rolls?.filter((r) => r?.dos === "failure");
-      const successes = rolls?.filter((r) => r?.dos === "success");
-      const crits = rolls?.filter((r) => r?.dos === "criticalSuccess");
-      const unknowns = rolls?.filter(
-        (r) => !("dos" in r) || r.dos === "unknown",
+      const critFails = rolls.filter((r) => r.outcome === "criticalFailure");
+      const fails = rolls.filter((r) => r.outcome === "failure");
+      const successes = rolls.filter((r) => r.outcome === "success");
+      const crits = rolls.filter((r) => r.outcome === "criticalSuccess");
+      const unknowns = rolls.filter(
+        (r) => !("outcome" in r) || r.outcome === "unknown",
       );
 
       let result = {
         rolls: rolls,
       };
+      function outcome(roll) {
+        let tip = {};
+        if ("needed" in roll) tip.needed = roll.needed;
+        if (multiType) tip.type = roll.type;
+        return tip;
+      }
       if (critFails.length > 0) {
         result.criticalFailures = {
           count: critFails.length,
-          tooltip: critFails.map((r) => {
-            let roll = {};
-            if ("needed" in r) roll.needed = r.needed;
-            if (multiRoller)
-              roll.roller = context.versus
-                ? "vs-" + context.users[r.vsId].name
-                : context.users[r.rollerId].name;
-            if (multiType) roll.type = r.type;
-            return roll;
-          }),
+          tooltip: critFails.map((r) => outcome(r)),
         };
       }
       if (fails.length > 0) {
         result.failures = {
           count: fails.length,
-          tooltip: fails.map((r) => {
-            let roll = {};
-            if ("needed" in r) roll.needed = r.needed;
-            if (multiRoller)
-              roll.roller = context.versus
-                ? "vs-" + context.users[r.vsId].name
-                : context.users[r.rollerId].name;
-            if (multiType) roll.type = r.type;
-            return roll;
-          }),
+          tooltip: fails.map((r) => outcome(r)),
         };
       }
       if (successes.length > 0) {
         result.successes = {
           count: successes.length,
-          tooltip: successes.map((r) => {
-            let roll = {};
-            if ("needed" in r) roll.needed = r.needed;
-            if (multiRoller)
-              roll.roller = context.versus
-                ? "vs-" + context.users[r.vsId].name
-                : context.users[r.rollerId].name;
-            if (multiType) roll.type = r.type;
-            return roll;
-          }),
+          tooltip: successes.map((r) => outcome(r)),
         };
       }
       if (crits.length > 0) {
         result.criticalSuccesses = {
           count: crits.length,
-          tooltip: crits.map((r) => {
-            let roll = {};
-            if ("needed" in r) roll.needed = r.needed;
-            if (multiRoller)
-              roll.roller = context.versus
-                ? "vs-" + context.users[r.vsId].name
-                : context.users[r.rollerId].name;
-            if (multiType) roll.type = r.type;
-            return roll;
-          }),
+          tooltip: crits.map((r) => outcome(r)),
         };
       }
       if (unknowns.length > 0)
         result.unknowns = {
           count: unknowns.length,
-          tooltip: unknowns.map((r) => {
-            let roll = {};
-            if (multiRoller)
-              roll.roller = context.versus
-                ? "vs-" + context.users[r.vsId].name
-                : context.users[r.rollerId].name;
-            if (multiType) roll.type = r.type;
-            return roll;
-          }),
+          tooltip: unknowns.map((r) => outcome(r)),
         };
       results[f] = result;
     }
-    context.multiRoller = multiRoller;
+
+    const journal = this.journal;
+
     context.multiType = multiType;
-    context.domains = Object.fromEntries(
-      Object.entries(domains).sort((a, b) => {
-        if (a[0] < b[0]) return -1;
-        if (a[0] > b[0]) return 1;
-        return 0;
+
+    context.sessions = Object.fromEntries(
+      Object.entries(sessions).toSorted((a, b) => {
+        const x = journal.pages.get(b[0]).flags[MODULE_ID].cursor.lastTimestamp;
+        const y = journal.pages.get(a[0]).flags[MODULE_ID].cursor.lastTimestamp;
+        return x - y;
       }),
     );
-    debuglog("filterResults", { context, rawResults, results });
+
+    const badges = Object.values(journal.flags[MODULE_ID].badges);
+    context.rollers = Object.fromEntries(
+      Object.entries(this.rollers).sort((a, b) => {
+        const x = badges.find((badge) => badge.id === a[0]);
+        const y = badges.find((badge) => badge.id === b[0]);
+        x.alias.localeCompare(y.alias);
+      }),
+    );
+
+    context.domains = Object.fromEntries(
+      Object.entries(domains).sort((a, b) => a[0].localeCompare(b[0])),
+    );
+
+    debuglog("filterResults", { context, allRolls, results });
     return results;
   }
 
   async _prepareContext() {
     let context = await super._prepareContext();
 
-    const logger = game.users.find((u) => u.flags[MODULE_ID]?.rolls);
-    const srcLog = logger?.flags?.[MODULE_ID];
-
-    const myUserId = game.user.id;
-
-    // remove instance IDs
-    let results = {};
-    for (let r = 1; r <= 20; ++r) {
-      results[r] = {
-        rolls: srcLog?.rolls?.[r]
-          ? foundry.utils.deepClone(Object.values(srcLog.rolls[r]))
-          : [],
-      };
+    const journal = this.journal;
+    const badges = Object.values(journal.flags[MODULE_ID].badges);
+    function findBadge(id) {
+      return badges.find((b) => b.id === id);
     }
 
-    const isGM = game.user.isGM;
-    const gm = getGM();
-    function accrueUserName(users, id) {
-      if (id in users) return;
-      users[id] = {
-        name: game.users.get(id)?.name ?? id,
-        enabled: id === myUserId || isGM,
+    const batch = journal.pages.contents.flatMap((page) => {
+      const flags = page.flags?.[MODULE_ID];
+      if (!flags?.rolls?.length) return [];
+      return flags.rolls.map((roll) => ({ ...roll, session: page.id }));
+    });
+    const rolls = Object.groupBy(batch, (r) => r.face);
+    for (let i = 1; i <= 20; ++i) {
+      rolls[i] ??= [];
+    }
+
+    function accrueBadge(rollers, id) {
+      if (id in rollers) return;
+      const badge = findBadge(id);
+      if (!badge) return;
+      rollers[id] = {
+        name: badge.alias,
+        enabled: false,
       };
     }
     function accrueType(types, type) {
@@ -331,88 +369,68 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
     }
     function accrueSession(sessions, session) {
       if (session in sessions) return;
-      if (session === srcLog.session) return;
+      const page = journal.pages.get(session);
+      if (!page) return;
+      const cursor = page.flags[MODULE_ID]?.cursor;
+      if (!cursor) return;
       sessions[session] = {
-        started: new Date(srcLog.sessions[session].started),
-        selected: false,
+        name: page.name,
+        timestamp: cursor.lastTimestamp,
+        enabled: false,
       };
     }
 
-    for (let face of Object.values(results)) {
-      for (let i of face.rolls) {
-        if (!i.rollerId) i.rollerId = gm.id;
-        accrueUserName(this.users, i.rollerId);
-        if (!i.vsId) i.vsId = gm.id;
-        accrueUserName(this.users, i.vsId);
-        accrueType(this.types, i.type);
-        if (i.domains)
-          for (let d of i.domains) {
+    for (let face of Object.values(rolls)) {
+      for (let roll of face) {
+        for (let source of roll.sources ?? [])
+          accrueBadge(this.rollers, source);
+        for (let target of roll.targets ?? [])
+          accrueBadge(this.rollers, target);
+        accrueBadge(this.rollers, roll.rollerId);
+        accrueType(this.types, roll.type);
+        if (roll.domains)
+          for (let d of roll.domains) {
             accrueDomain(this.domains, d);
           }
-        accrueSession(this.sessions, i.session);
+        accrueSession(this.sessions, roll.session);
       }
     }
 
-    const sortedSessions = Object.entries(this.sessions).sort((a, b) => {
-      if (a[0] === "all" || a[1].started > b[1].started) return -1;
-      if (b[0] === "all" || a[1].started < b[1].started) return 1;
-      return 0;
-    });
-    this.session =
-      this.session ??
-      (sortedSessions.length > 1 ? sortedSessions[1][0] : sortedSessions[0][0]);
-    this.sessions = Object.fromEntries(sortedSessions);
-    this.sessions[this.session].selected = true;
+    this.sessions = Object.fromEntries(
+      Object.entries(this.sessions).toSorted(
+        (a, b) => b[1].timestamp - a[1].timestamp,
+      ),
+    );
 
-    this.users = Object.fromEntries(
-      Object.entries(this.users).sort((a, b) => {
-        if (a[1].name < b[1].name) return -1;
-        if (a[1].name > b[1].name) return 1;
-        return 0;
-      }),
+    this.rollers = Object.fromEntries(
+      Object.entries(this.rollers).sort((a, b) =>
+        a[1].name.localeCompare(b[1].name),
+      ),
     );
 
     this.types = Object.fromEntries(
-      Object.entries(this.types).sort((a, b) => {
-        if (a[0] < b[0]) return -1;
-        if (a[0] > b[0]) return 1;
-        return 0;
-      }),
+      Object.entries(this.types).sort((a, b) => a[0].localeCompare(b[0])),
     );
 
     this.domains = Object.fromEntries(
-      Object.entries(this.domains).sort((a, b) => {
-        if (a[0] < b[0]) return -1;
-        if (a[0] > b[0]) return 1;
-        return 0;
-      }),
+      Object.entries(this.domains).sort((a, b) => a[0].localeCompare(b[0])),
     );
 
     context = {
       ...context,
       session: this.session,
       sessions: this.sessions,
-      users: this.users,
+      rollers: this.rollers,
       types: this.types,
       domains: this.domains,
-      versus: this.versus,
+      mode: this.mode,
     };
-    context.filteredResults = this.filter(context, results);
+    context.filteredResults = this.filter(context, rolls);
 
     return context;
   }
 
-  _onRender(_context, _options) {
-    const sessionElement = this.element.querySelector(".session");
-    sessionElement.addEventListener("change", async (event) => {
-      const selection = event.target?.value;
-      if (!selection) return;
-      this.session = selection;
-      await this.render();
-    });
-  }
-
-  static async #onSubmit(_event, _form, formData) {
-    const object = formData.object;
+  static async #onSubmit(_event, _form, _formData) {
+    // const object = formData.object;
   }
 }

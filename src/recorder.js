@@ -422,11 +422,9 @@ async function recordRolls(journal, cursor, rolls) {
   await journal.createEmbeddedDocuments("JournalEntryPage", [page]);
 }
 
-export async function recordSession() {
-  const journal = await registerJournal();
+export async function recordSession(journal) {
   const previousCursor = findPreviousCursor(journal);
   const { cursor, rolls } = await scanNewMessages(journal, previousCursor);
-
   if (rolls.length) return recordRolls(journal, cursor, rolls);
 }
 

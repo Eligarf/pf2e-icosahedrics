@@ -66,12 +66,12 @@
       <label>{{localize "pf2e-icosahedrics.histogram.versus-checkbox"}}
     </div>
     <div>
-      <h3>{{localize "pf2e-icosahedrics.histogram.users"}}</h3>
-      {{#each users}}
+      <h3>{{localize "pf2e-icosahedrics.histogram.rollers"}}</h3>
+      {{#each rollers}}
         <input
-          data-action="onUser"
+          data-action="onRoller"
           type="checkbox"
-          name="user-{{@key}}"
+          name="roller-{{@key}}"
           {{checked enabled}}
         />
         <label>{{name}}</label>

@@ -2,6 +2,7 @@ import { MODULE_ID } from "./const.js";
 import { debuglog, log } from "./utils.js";
 import { setupSettings } from "./settings.js";
 import { registerJournal, isIcosahedrics, recordSession } from "./recorder.js";
+import { doHistogram } from "./histogram.js";
 
 let g_moduleVersion = "";
 
@@ -21,13 +22,14 @@ Hooks.once("ready", async () => {
 
 Hooks.on("getHeaderControlsJournalEntrySheet", (sheet, controls) => {
   debuglog("getHeaderControlsJournalEntrySheet", { sheet, controls });
-  if (!isIcosahedrics(sheet.document)) return;
+  const journal = sheet.document;
+  if (!isIcosahedrics(journal)) return;
 
   controls.unshift({
     icon: "fa-solid fa-chart-column",
     label: `${MODULE_ID}.journal.histogram`,
     action: `${MODULE_ID}-journal-histogram`,
-    // onClick: () => openHistogramDialog({ journal: sheet.document }),
+    onClick: () => doHistogram(journal),
   });
 
   if (game.user.isGM) {
@@ -35,7 +37,7 @@ Hooks.on("getHeaderControlsJournalEntrySheet", (sheet, controls) => {
       icon: "fa fa-pen-to-square",
       label: `${MODULE_ID}.journal.record`,
       action: `${MODULE_ID}-record-session`,
-      onClick: async () => recordSession(),
+      onClick: async () => recordSession(journal),
     });
   }
 });

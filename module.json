@@ -1,7 +1,7 @@
 {
   "id": "pf2e-icosahedrics",
   "title": "PF2e Icosahedrics",
-  "description": "This module records PF2e d20 rolls (including domains, action type, DC, target, etc.), allowing you to drill down into specific domains when showing the histogram of recorded results",
+  "description": "This module records PF2e d20 rolls from chat into a journal entry, where a histogram view lets users filters results by domain, roller, session, etc",
   "authors": [
     {
       "name": "Rule",
@@ -10,7 +10,7 @@
       "ko-fi": "rule671908"
     }
   ],
-  "version": "2.0.0-alpha3",
+  "version": "2.0.0-alpha4",
   "compatibility": {
     "minimum": "14",
     "maximum": "14",

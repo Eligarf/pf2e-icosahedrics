@@ -13,7 +13,7 @@
     "histogram": {
       "title": "Rolls histogram",
       "sessions": "Sessions",
-      "users": "Users",
+      "rollers": "Rollers",
       "types": "Types",
       "domains": "Domains",
       "versus": "Versus Mode",
