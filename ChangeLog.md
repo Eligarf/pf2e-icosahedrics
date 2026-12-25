@@ -1,3 +1,9 @@
+# v2.0.0-alpha7
+
+- session dropdown works
+- embedded flat-checks broken out in histogram
+- spite/malice switch active
+
 # v2.0.0-alpha6
 
 - reskin metrics to Stochastic Polyhedral Indicidence of Trauma Estimate (SPITE) and Malevolant Adversarial Luck-Incurred Consequence Estimate (MALICE)
