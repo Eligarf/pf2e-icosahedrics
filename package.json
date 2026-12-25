@@ -1,0 +1,23 @@
+{
+  "name": "pf2e-icosahedrics",
+  "version": "1.0.0",
+  "description": "[![License](https://img.shields.io/github/license/eligarf/pf2e-icosahedrics?label=License)](LICENSE)\r [![Latest Version](https://img.shields.io/github/v/release/eligarf/pf2e-icosahedrics?display_name=tag&sort=semver&label=Latest%20Version)](https://github.com/eligarf/pf2e-icosahedrics/releases/latest)\r ![Foundry Version](https://img.shields.io/endpoint?url=https://foundryshields.com/version?url=https%3A%2F%2Fraw.github.com%2Feligarf%2Fpf2e-icosahedrics%2Fmain%2Fmodule.json)",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Eligarf/pf2e-icosahedrics.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Eligarf/pf2e-icosahedrics/issues"
+  },
+  "homepage": "https://github.com/Eligarf/pf2e-icosahedrics#readme",
+  "dependencies": {
+    "chart.js": "^4.6.3"
+  }
+}

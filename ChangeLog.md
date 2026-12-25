@@ -1,3 +1,15 @@
+# v2.0.0-alpha6
+
+- reskin metrics to Stochastic Polyhedral Indicidence of Trauma Estimate (SPITE) and Malevolant Adversarial Luck-Incurred Consequence Estimate (MALICE)
+- get rid of type checkboxes
+- move histogram roll capture/metric calculation to constructor from prepare
+- add a current roll count and max spite descriptor below histogram
+
+# v2.0.0-alpha5
+
+- Fix capture of DC for toolbelt save rolls
+- exclude id-based domains from display
+
 # v2.0.0-alpha4
 
 - Hook up initial crappy histogram - only partial functioning on filter checkboxes

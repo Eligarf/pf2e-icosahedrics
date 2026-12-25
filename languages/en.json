@@ -16,8 +16,19 @@
       "rollers": "Rollers",
       "types": "Types",
       "domains": "Domains",
-      "versus": "Versus Mode",
-      "versus-checkbox": "SMI vs PSM"
+      "mode": {
+        "label": "Mode",
+        "spite": "SPITE",
+        "malice": "MALICE"
+      },
+      "needed": "needed {needed}, ",
+      "targets": " against {targets}",
+      "description": "{metric}{needed}{sources} rolled {face}{targets} on {type}",
+      "spite-value": "SPITE {spite}: ",
+      "malice-value": "MALICE {malice}: "
+    },
+    "types": {
+      "attack-roll": "Attack Roll"
     },
     "config": {
       "debug": "Debug"

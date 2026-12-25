@@ -14,6 +14,7 @@ const OUTCOME = [
 
 const TOOLBELT = "pf2e-toolbelt";
 const UTILITY = "pf2e-flatcheck-helper";
+const UNTRUSTED_TYPES = ["saving-throw"];
 
 export function isIcosahedrics(doc) {
   return !!doc.flags[MODULE_ID];
@@ -63,7 +64,7 @@ export async function registerJournal() {
         text: {
           format: CONST.JOURNAL_ENTRY_PAGE_FORMATS.HTML,
           content:
-            "<p>Use the header controls to scan chat rolls, view histograms, or archive this log.</p>",
+            "<p>Use the header controls to scan chat rolls or view histograms.</p>",
         },
       },
     ],
@@ -156,6 +157,21 @@ function recordRoll({
   flatCheck = undefined,
   domains = [],
 }) {
+  if (type === undefined || type === "undefined")
+    console.trace("pf2e-icosahedrics | undefined type", {
+      message,
+      type,
+      face,
+    });
+  if (face === undefined) {
+    ui.notifications.warn("face is missing from roll - check logs");
+    console.trace("pf2e-icosahedrics | face is missing from roll", {
+      message,
+      type,
+      sources,
+      targets,
+    });
+  }
   const copy = [...domains];
   const entry = {
     id: foundry.utils.randomID(),
@@ -178,6 +194,14 @@ function recordRoll({
 }
 
 async function onBaseRoll(message, roll, type, face, sources) {
+  // debuglog("onBaseRoll", { message, roll, type, face, sources });
+  const domains = [];
+  if (type === undefined) {
+    if (message.flavor === "Devise a Stratagem") {
+      type = "devise-a-stratagem";
+      domains.push(type);
+    }
+  }
   let was = undefined;
   const results = roll.dice[0]?.results ?? [];
   if (results.length > 1) {
@@ -194,6 +218,7 @@ async function onBaseRoll(message, roll, type, face, sources) {
     sources,
     face,
     was,
+    domains,
   });
 }
 
@@ -235,11 +260,14 @@ async function onPf2eRoll(
     flatCheck = { face: flat.roll, needed: flat.finalDc };
   }
 
+  const targets = await getTargets(journal, message);
+  const untrusted = UNTRUSTED_TYPES.includes(type);
+
   return recordRoll({
     message,
     type,
     sources,
-    targets: await getTargets(journal, message),
+    targets: untrusted ? [] : targets,
     face,
     outcome: OUTCOME[1 + (rollOpt?.degreeOfSuccess ?? -1)],
     needs,
@@ -274,6 +302,7 @@ async function onToolbeltRolls(journal, message, sources, variant, actors) {
     if (other) {
       was = { face: other.die, outcome: save.unadjustedOutcome };
     }
+    const needs = variant.dc - roll.options.totalModifier;
     const entry = recordRoll({
       message,
       type: roll.options.type,
@@ -281,7 +310,7 @@ async function onToolbeltRolls(journal, message, sources, variant, actors) {
       targets: sources,
       face: save.die,
       outcome: save.success,
-      needs: variant.dc - roll.options.totalModifer,
+      needs,
       was,
       domains: roll.options.domains,
     });

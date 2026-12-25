@@ -1,5 +1,11 @@
 packages/
 dist/
+node_modules/
 pf2e-icosahedrics.zip
 pf2e-icosahedrics.lock
 module.zip
+*.js.map
+*.css.map
+npm-debug.log*
+.DS_Store
+Thumbs.db
