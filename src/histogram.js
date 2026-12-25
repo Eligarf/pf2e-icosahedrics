@@ -1,6 +1,7 @@
 import { debuglog, log, localizeString } from "./utils.js";
 import { MODULE_ID } from "./const.js";
 import { scoreRoll } from "./score.js";
+import { registerJournal } from "./recorder.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -46,16 +47,14 @@ function describeRoll({ journal, roll, spite = false, malice = false }) {
   return result;
 }
 
-var gHistogram;
-
-export async function doHistogram(journal) {
-  if (!gHistogram) gHistogram = new Histogram(journal);
-  gHistogram.render({ force: true });
+export async function doHistogram(journal, session = null) {
+  const histogram = new Histogram(journal, session ? session : journal.id);
+  histogram.render({ force: true });
 }
 
 class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
-  constructor(journal, options = {}) {
-    super(journal, options);
+  constructor(journal, session, options = {}) {
+    super(journal, session, options);
 
     this.journal = journal;
     this.mode = "spite";
@@ -143,8 +142,13 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
       };
     }
 
+    this.session = session;
     const sessions = {
-      all: { name: "All Sessions", timestamp: Infinity, selected: true },
+      [this.session]: {
+        name: "All Sessions",
+        timestamp: Infinity,
+        selected: true,
+      },
     };
     function accrueSession(sessions, session) {
       if (session in sessions) return;
@@ -168,7 +172,6 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
       }
     }
 
-    this.session = "all";
     this.sessions = Object.fromEntries(
       Object.entries(sessions).toSorted(
         (a, b) => b[1].timestamp - a[1].timestamp,
@@ -250,10 +253,10 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
     await this.render();
   }
 
-  _onClose(options) {
-    super._onClose(options);
-    if (gHistogram === this) gHistogram = null;
-  }
+  // _onClose(options) {
+  //   super._onClose(options);
+  //   if (gHistogram === this) gHistogram = null;
+  // }
 
   filter(context, allRolls) {
     let results = {};
@@ -285,7 +288,7 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
     for (let f of Object.keys(allRolls)) {
       const rolls = allRolls[f].filter((r) => {
         // First filter
-        if (context.session !== "all" && r.session !== context.session)
+        if (context.session !== journal.id && r.session !== context.session)
           return false;
         for (let [k] of inDomains) {
           const domains = r.domains;
@@ -477,3 +480,47 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
     // const object = formData.object;
   }
 }
+
+Hooks.once("init", () => {
+  console.log("pf2e-icosahedrics | init hook in histogram");
+  CONFIG.TextEditor.enrichers.push({
+    pattern: /@Icosahedrics(?:\[([^\]]+)\])?\{([^}]+)\}/gi,
+    enricher: async (match, options) => {
+      const [_fullMatch, customId, label] = match;
+      const a = document.createElement("a");
+      a.classList.add("content-link", `${MODULE_ID}-launch-link`);
+      a.draggable = false;
+      a.dataset.customId = customId ?? "";
+      if (options.relativeTo?.uuid) {
+        a.dataset.pageUuid = options.relativeTo.uuid;
+      }
+      a.innerHTML = `<i class="fa-solid fa-window-restore"></i> ${label}`;
+      return a;
+    },
+  });
+});
+
+Hooks.once("ready", () => {
+  document.body.addEventListener("click", async (event) => {
+    const link = event.target.closest(`a.${MODULE_ID}-launch-link`);
+    if (!link) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    const { pageUuid, customId } = link.dataset;
+    const uuid = (customId ?? "").length ? customId : pageUuid;
+    const page = uuid ? await fromUuid(uuid) : null;
+    const pageType = page?.documentName;
+    const journal = pageType === "JournalEntry" ? page : (page?.parent ?? null);
+    const sessionId = uuid.split(".").pop();
+
+    doHistogram(journal, sessionId);
+    // Instantiate and render your ApplicationV2 form, passing the page data
+    // new MyModuleApp({
+    //   page,
+    //   journalEntry: page?.parent ?? null,
+    //   customId: customId || null
+    // }).render({ force: true });
+  });
+});

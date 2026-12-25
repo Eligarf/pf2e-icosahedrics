@@ -1,3 +1,7 @@
+# v2.0.0-alpha8
+
+- Histogram now launched using @Icosahedrics[sessionId]{label} in journal text.
+
 # v2.0.0-alpha7
 
 - session dropdown works

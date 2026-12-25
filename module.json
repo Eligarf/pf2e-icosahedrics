@@ -10,7 +10,7 @@
       "ko-fi": "rule671908"
     }
   ],
-  "version": "2.0.0-alpha7",
+  "version": "2.0.0-alpha8",
   "compatibility": {
     "minimum": "14",
     "maximum": "14",
@@ -42,7 +42,7 @@
       }
     ]
   },
-  "esmodules": ["src/main.js", "src/recorder.js"],
+  "esmodules": ["src/main.js", "src/recorder.js", "src/histogram.js"],
   "styles": ["src/style.css"],
   "languages": [
     {

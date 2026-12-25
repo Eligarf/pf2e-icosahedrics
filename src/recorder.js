@@ -63,8 +63,9 @@ export async function registerJournal() {
         sort: -1000,
         text: {
           format: CONST.JOURNAL_ENTRY_PAGE_FORMATS.HTML,
-          content:
-            "<p>Use the header controls to scan chat rolls or view histograms.</p>",
+          content: `
+            <p>Use the header controls to scan chat rolls.</p>
+            <p>@Icosahedrics[${journal.uuid}]{Histogram of all sessions}</p>`,
         },
       },
     ],
@@ -433,12 +434,17 @@ async function recordRolls(journal, cursor, rolls) {
       if (!str.length) return p;
       return `${str}, ${p}`;
     }, "");
+  const pageName = `Session ${pageNum}`;
   const page = {
-    name: `Session ${pageNum}`,
+    name: pageName,
     type: "text",
     text: {
       format: CONST.JOURNAL_ENTRY_PAGE_FORMATS.HTML,
-      content: `<p>${when}<\p><p>Rollers: ${rollcall}<p><p>${trimmedRolls.length} rolls captured<\p>`,
+      content: `
+        <p>${when}<\p>
+        <p>Rollers: ${rollcall}<p>
+        <p>${trimmedRolls.length} rolls captured<\p>
+        <p>@Icosahedrics{${pageName} Histogram}</p>`,
     },
     flags: {
       [MODULE_ID]: { rolls: trimmedRolls, cursor },

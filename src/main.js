@@ -2,7 +2,6 @@ import { MODULE_ID } from "./const.js";
 import { debuglog, log } from "./utils.js";
 import { setupSettings } from "./settings.js";
 import { registerJournal, isIcosahedrics, recordSession } from "./recorder.js";
-import { doHistogram } from "./histogram.js";
 
 let g_moduleVersion = "";
 
@@ -25,13 +24,6 @@ Hooks.on("getHeaderControlsJournalEntrySheet", (sheet, controls) => {
   const journal = sheet.document;
   if (!isIcosahedrics(journal)) return;
 
-  controls.unshift({
-    icon: "fa-solid fa-chart-column",
-    label: `${MODULE_ID}.journal.histogram`,
-    action: `${MODULE_ID}-journal-histogram`,
-    onClick: () => doHistogram(journal),
-  });
-
   if (game.user.isGM) {
     controls.unshift({
       icon: "fa fa-pen-to-square",
@@ -40,22 +32,4 @@ Hooks.on("getHeaderControlsJournalEntrySheet", (sheet, controls) => {
       onClick: async () => recordSession(journal),
     });
   }
-});
-
-// 2. Per-Session JournalEntryPageSheet header actions
-Hooks.on("getHeaderControlsJournalEntryPageSheet", (sheet, controls) => {
-  debuglog("getHeaderControlsJournalEntryPageSheet", { sheet, controls });
-  // const page = sheet.document;
-  // if (!isIcosahedricSheet(page.parent)) return;
-  //
-  // controls.unshift({
-  //   icon: "fa-solid fa-chart-column",
-  //   label: `${MODULE_ID}.journal.histogram`,
-  //   action: "pf2eIcoshedricsHistogram",
-  // //   onClick: () =>
-  // //     openHistogramDialog({
-  // //       journal: page.parent,
-  // //       allowedRollIds: new Set(page.getFlag(MODULE_ID, "rollIds") ?? []),
-  // //     }),
-  // });
 });
