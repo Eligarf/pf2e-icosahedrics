@@ -36,22 +36,36 @@ const ID_REGEX = /(?:^|[-.])(?:[a-zA-Z0-9]{16})(?:$|[-.])/;
 function describeRoll({ journal, roll, mode = "raw" }) {
   const hasDc = "needed" in roll;
   let metric = "";
-  switch (mode) {
-    case "spite": {
-      if (hasDc && !(roll.spite > 0)) return null;
-      if (!hasDc) break;
-      metric = localizeString(`${MODULE_ID}.description.spite-value`, {
-        spite: roll.spite,
-      });
-      break;
-    }
-    case "malice": {
-      if (hasDc && !(roll.malice > 0)) return null;
-      if (!hasDc) break;
-      metric = localizeString(`${MODULE_ID}.description.malice-value`, {
-        malice: roll.malice,
-      });
-      break;
+  if (hasDc) {
+    switch (mode) {
+      case "spite": {
+        if (!(roll.spite > 0)) break;
+        metric = localizeString(`${MODULE_ID}.description.spite-value`, {
+          spite: roll.spite,
+        });
+        break;
+      }
+      case "malice": {
+        if (!(roll.malice > 0)) break;
+        metric = localizeString(`${MODULE_ID}.description.malice-value`, {
+          malice: roll.malice,
+        });
+        break;
+      }
+      case "venom": {
+        if (!("venom" in roll)) break;
+        metric = localizeString(`${MODULE_ID}.description.venom-value`, {
+          venom: roll.venom,
+        });
+        break;
+      }
+      case "bias": {
+        if (!("bias" in roll)) break;
+        metric = localizeString(`${MODULE_ID}.description.bias-value`, {
+          bias: roll.bias,
+        });
+        break;
+      }
     }
   }
 
@@ -100,6 +114,24 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
   #badges = {};
   #domains = {};
   #rollers = {};
+  #modes = {
+    raw: {
+      label: `${MODULE_ID}.histogram.mode.raw`,
+    },
+    spite: {
+      label: `${MODULE_ID}.histogram.mode.spite`,
+      selected: true,
+    },
+    malice: {
+      label: `${MODULE_ID}.histogram.mode.malice`,
+    },
+    venom: {
+      label: `${MODULE_ID}.histogram.mode.venom`,
+    },
+    bias: {
+      label: `${MODULE_ID}.histogram.mode.bias`,
+    },
+  };
 
   constructor(journal, session, options = {}) {
     super(journal, session, options);
@@ -126,6 +158,8 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
             const score = scoreRoll(roll);
             r.spite = Math.round(score.spite * 10) / 10;
             r.malice = Math.round(score.malice * 10) / 10;
+            r.venom = r.spite - r.malice;
+            r.bias = r.malice - r.spite;
           }
           return r;
         })
@@ -218,7 +252,7 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
     for (let face of Object.values(rolls)) {
       for (let roll of face) {
         for (let source of roll.sources ?? []) accrueRoller(rollers, source);
-        // for (let target of roll.targets ?? []) accrueBadge(this.rollers, target);
+        for (let target of roll.targets ?? []) accrueRoller(rollers, target);
         if (roll.domains) for (let d of roll.domains) accrueDomain(domains, d);
         accrueSession(sessions, roll.session);
       }
@@ -298,14 +332,6 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
     await this.render();
   }
 
-  static async onMode(_event, target) {
-    const mode =
-      target.dataset.mode ?? (this.#mode === "spite" ? "malice" : "spite");
-    if (this.#mode === mode) return;
-    this.#mode = mode;
-    await this.render();
-  }
-
   // _onClose(options) {
   //   super._onClose(options);
   //   if (gHistogram === this) gHistogram = null;
@@ -341,7 +367,7 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
     for (let f of Object.keys(allRolls)) {
       const rolls = allRolls[f].filter((r) => {
         // First filter
-        if (context.session !== journal.id && r.session !== context.session)
+        if (this.#session !== journal.id && r.session !== this.#session)
           return false;
         for (let [k] of inDomains) {
           const domains = r.domains;
@@ -349,17 +375,29 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
           if (!domains.includes(k)) return false;
         }
         for (let [k] of inRollers) {
-          switch (context.mode.choice) {
-            case "spite":
+          switch (this.#mode) {
+            case "raw":
+            case "spite": {
               const sources = r.sources;
               if (!sources) return false;
               if (!sources.includes(k)) return false;
               break;
-            case "malice":
+            }
+            case "malice": {
               const targets = r.targets;
               if (!targets) return false;
               if (!targets.includes(k)) return false;
               break;
+            }
+            case "venom":
+            case "bias": {
+              let t = [];
+              if ("sources" in r) t.push(...r.sources);
+              if ("targets" in r) t.push(...r.targets);
+              if (!t.length) return false;
+              if (!t.includes(k)) return false;
+              break;
+            }
           }
         }
 
@@ -367,8 +405,9 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
         for (let d of r.domains ?? []) {
           accrueDomain(d);
         }
-        switch (context.mode.choice) {
+        switch (this.#mode) {
           case "spite":
+          case "raw":
             for (let s of r.sources ?? []) {
               accrueRoller(s);
             }
@@ -378,6 +417,16 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
               accrueRoller(t);
             }
             break;
+          case "venom":
+          case "bias": {
+            let t = [];
+            if ("sources" in r) t.push(...r.sources);
+            if ("targets" in r) t.push(...r.targets);
+            for (let s of t) {
+              accrueRoller(s);
+            }
+            break;
+          }
         }
         return true;
       });
@@ -412,7 +461,7 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
         .sort((a, b) => {
           const x = badges.find((badge) => badge.id === a[0]);
           const y = badges.find((badge) => badge.id === b[0]);
-          x.alias.localeCompare(y.alias);
+          return x.alias.localeCompare(y.alias);
         }),
     );
 
@@ -431,17 +480,12 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
     context = {
       ...context,
       journal: this.#journal,
+      mode: this.#mode,
+      modes: this.#modes,
       session: this.#session,
       sessions: this.#sessions,
       rollers: this.#rollers,
       domains: this.#domains,
-      mode: {
-        choice: this.#mode,
-        choices: {
-          spite: `${MODULE_ID}.histogram.mode.spite`,
-          malice: `${MODULE_ID}.histogram.mode.malice`,
-        },
-      },
     };
     context.filteredResults = this.filter(context, rolls);
 
@@ -449,8 +493,10 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
       (summary, f) => {
         summary.count += f.rolls.length;
         for (let r of f.rolls) {
-          if (r?.spite > summary.peakSpite.spite) summary.peakSpite = r;
-          if (r?.malice > summary.peakMalice.malice) summary.peakMalice = r;
+          const spite = r?.spite ?? -1;
+          const malice = r?.malice ?? -1;
+          if (spite > summary.peakSpite.spite) summary.peakSpite = r;
+          if (malice > summary.peakMalice.malice) summary.peakMalice = r;
         }
         return summary;
       },
@@ -458,20 +504,48 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
         count: 0,
         peakSpite: { spite: -1 },
         peakMalice: { malice: -1 },
+        peakVenom: { venom: -Infinity },
+        peakBias: { bias: -Infinity },
       },
     );
-    if (context.mode.choice === "spite")
-      context.summary.spite = describeRoll({
-        journal: this.#journal,
-        roll: context.summary.peakSpite,
-        mode: "spite",
-      });
-    else
-      context.summary.malice = describeRoll({
-        journal: this.#journal,
-        roll: context.summary.peakMalice,
-        mode: "malice",
-      });
+
+    delete context.summary.spite;
+    delete context.summary.malice;
+    delete context.summary.venom;
+    delete context.summary.bias;
+
+    switch (this.#mode) {
+      case "spite":
+        context.summary.spite = describeRoll({
+          journal: this.#journal,
+          roll: context.summary.peakSpite,
+          mode: "spite",
+        });
+        break;
+      case "malice":
+        context.summary.malice = describeRoll({
+          journal: this.#journal,
+          roll: context.summary.peakMalice,
+          mode: "malice",
+        });
+        break;
+      case "venom":
+        context.summary.venom = describeRoll({
+          journal: this.#journal,
+          roll: context.summary.peakVenom,
+          mode: "venom",
+        });
+        break;
+      case "bias":
+        context.summary.bias = describeRoll({
+          journal: this.#journal,
+          roll: context.summary.peakBias,
+          mode: "bias",
+        });
+        break;
+      case "raw":
+        break;
+    }
     debuglog("context", context);
     return context;
   }
@@ -484,6 +558,17 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
       this.#sessions[this.#session].selected = false;
       this.#session = selection;
       this.#sessions[selection].selected = true;
+      await this.render();
+    });
+
+    const modeElement = this.element.querySelector(".mode");
+    modeElement.addEventListener("change", async (event) => {
+      const mode = event.target?.value;
+      if (!mode) return;
+      debuglog("mode", { event, mode, modes: this.#modes, now: this.#mode });
+      this.#modes[this.#mode].selected = false;
+      this.#mode = mode;
+      this.#modes[mode].selected = true;
       await this.render();
     });
 
@@ -568,7 +653,7 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
                 const outcome = DATASET_LABELS[item.datasetIndex];
                 const results = context.filteredResults[face];
                 let rolls = results[outcome];
-                switch (context.mode.choice) {
+                switch (this.#mode) {
                   case "spite":
                     rolls = rolls.sort(
                       (a, b) => (b.spite ?? 0) - (a.spite ?? 0),
@@ -581,19 +666,11 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
                     break;
                   case "venom":
                     rolls = rolls.sort(
-                      (a, b) =>
-                        (b.spite ?? 0) -
-                        (b.malice ?? 0) -
-                        ((a.spite ?? 0) - (a.malice ?? 0)),
+                      (a, b) => (b.venom ?? 0) - (a.venom ?? 0),
                     );
                     break;
                   case "bias":
-                    rolls = rolls.sort(
-                      (a, b) =>
-                        (b.malice ?? 0) -
-                        (b.spite ?? 0) -
-                        ((a.malice ?? 0) - (a.spite ?? 0)),
-                    );
+                    rolls = rolls.sort((a, b) => (b.bias ?? 0) - (a.bias ?? 0));
                     break;
                 }
                 const lines = [];
@@ -602,24 +679,36 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
                     const line = describeRoll({
                       journal,
                       roll,
+                      mode: context.mode,
                     });
                     if (line) lines.push(line);
                   }
                 } else {
                   const top3 = rolls.slice(0, 3);
+                  const mode = this.#mode;
                   const summary = rolls.reduce(
                     (summary, roll) => {
                       for (const d of roll.domains ?? []) {
                         if (context.domains[d]?.enabled) continue;
                         summary.domains[d] = (summary.domains[d] ?? 0) + 1;
                       }
-                      const rollers =
-                        context.mode.choice === "spite"
-                          ? (roll.sources ?? [])
-                          : context.mode.choice === "malice"
-                            ? (roll.targets ?? [])
-                            : [];
-                      for (const r of rollers ?? []) {
+                      let rollers = [];
+                      switch (mode) {
+                        case "raw":
+                        case "spite":
+                          rollers = roll.sources ?? [];
+                          break;
+                        case "malice":
+                          rollers = roll.targets ?? [];
+                          break;
+                        case "bias":
+                        case "venom": {
+                          if ("sources" in roll) rollers.push(...roll.sources);
+                          if ("targets" in roll) rollers.push(...roll.targets);
+                          break;
+                        }
+                      }
+                      for (const r of rollers) {
                         if (context.rollers[r]?.enabled) continue;
                         summary.rollers[r] = (summary.rollers[r] ?? 0) + 1;
                       }
@@ -634,6 +723,7 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
                     const line = describeRoll({
                       journal,
                       roll,
+                      mode: context.mode,
                     });
                     if (line) lines.push(line);
                   }

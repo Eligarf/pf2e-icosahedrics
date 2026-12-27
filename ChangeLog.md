@@ -1,3 +1,8 @@
+# v2.0.0-beta2
+
+- Added Variance Estimate of Net Oppositional Misfortune (VENOM) and Bilateral Incident Assessment Statistic (BIAS)
+- Mode is now a dropdown since we now have five modes including raw roll mode.
+
 # v2.0.0-beta1
 
 - Histogram now uses imported chart.js library for more betters.

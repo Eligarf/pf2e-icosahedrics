@@ -15,10 +15,10 @@
       "targets": " against {targets}",
       "type": " on {type}",
       "string": "{metric}{needed}{sources} rolled {face}{targets}{type}",
-      "spite-value": "SPITE {spite}: ",
-      "malice-value": "MALICE {malice}: ",
-      "bias-value": "BIAS {bias}: ",
-      "venom-value": "VENOM {venom}: "
+      "spite-value": "{spite}: ",
+      "malice-value": "{malice}: ",
+      "bias-value": "{bias}: ",
+      "venom-value": "{venom}: "
     },
     "histogram": {
       "title": "Rolls histogram",
@@ -28,18 +28,11 @@
       "domains": "Domains",
       "mode": {
         "label": "Mode",
-        "spite": "SPITE",
-        "spite-acronym": "Stochastic Polyhedral Incidence of Trauma Estimate",
-        "spite-hint": "Measures failure rolling a check",
-        "malice": "MALICE",
-        "malice-acronym": "Malevolent Adversarial Luck-Induced Consequence Estimate",
-        "spite-hint": "Measures opponent success when rolling a check",
-        "venom": "VENOM",
-        "venom-acronym": "Variance Estimate of Net Oppositional Misfortune",
-        "venom-hint": "Signed net misfortune (Spite minus Malice)",
-        "bias": "BIAS",
-        "bias-acronym": "Bilateral Incident Assessment Statistic",
-        "bias-hint": "Net karmic erosion (Malice minus Spite)"
+        "raw": "No Analysis",
+        "spite": "SPITE (Stochastic Polyhedral Incidence of Trauma Estimate) - Measures roller failure",
+        "malice": "MALICE (Malevolent Adversarial Luck-Induced Consequence Estimate) - Measures opponent luck against roller",
+        "venom": "VENOM (Variance Estimate of Net Oppositional Misfortune) - Signed net misfortune (Spite minus Malice)",
+        "bias": "BIAS (Bilateral Incident Assessment Statistic) - Net karmic erosion (Malice minus Spite)"
       },
       "total-rolls": "Total: {total}",
       "segment": {

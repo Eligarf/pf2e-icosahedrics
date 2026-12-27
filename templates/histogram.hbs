@@ -12,25 +12,20 @@
     {{/if}}
   </div>
   <br />
-  <div class="form-group">
+  <div>
     <label><h3>{{localize "pf2e-icosahedrics.histogram.mode.label"}}</h3></label>
-    <div class="form-fields button-group">
-      <button type="button" data-action="onMode" data-mode="spite"
-        class="{{#if (eq mode.choice 'spite')}}active{{/if}}"
-        aria-pressed="{{eq mode.choice 'spite'}}">
-        {{localize "pf2e-icosahedrics.histogram.mode.spite"}}
-      </button>
-      <button type="button" data-action="onMode" data-mode="malice"
-        class="{{#if (eq mode.choice 'malice')}}active{{/if}}"
-        aria-pressed="{{eq mode.choice 'malice'}}">
-        {{localize "pf2e-icosahedrics.histogram.mode.malice"}}
-      </button>
-    </div>
+    <select name="mode" class="mode">
+      {{#each modes}}
+        <option value="{{@key}}" {{#if selected}}selected{{/if}}>
+          {{localize label}}
+        </option>
+      {{/each}}
+    </select>
   </div>
   <br />
   <div>
     <div>
-      <h3>{{localize "pf2e-icosahedrics.histogram.rollers"}}</h3>
+      <label><h3>{{localize "pf2e-icosahedrics.histogram.rollers"}}</h3></label>
       {{#each rollers}}
         <input
           data-action="onRoller"
@@ -43,7 +38,7 @@
     </div>
     <br />
     <div>
-      <h3>{{localize "pf2e-icosahedrics.histogram.sessions"}}</h3>
+      <label><h3>{{localize "pf2e-icosahedrics.histogram.sessions"}}</h3></label>
       <select name="session" class="session">
         {{#each sessions}}
           <option value="{{@key}}" {{#if selected}}selected{{/if}}>{{name}}</option>
@@ -52,7 +47,7 @@
     </div>
     <br />
     <div>
-      <h3>{{localize "pf2e-icosahedrics.histogram.domains"}}</h3>
+      <label><h3>{{localize "pf2e-icosahedrics.histogram.domains"}}</h3></label>
       {{#each domains}}
         <input
           data-action="onDomain"
