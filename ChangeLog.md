@@ -1,6 +1,10 @@
+# v2.0.0-beta1
+
+- Histogram now uses imported chart.js library for more betters.
+
 # v2.0.0-alpha9
 
-- Histogram now launched using @Icosahedrics\[sessionId\]\{label\} in journal text.
+- Histogram now launched using @Icosahedrics in journal text.
 
 # v2.0.0-alpha7
 
