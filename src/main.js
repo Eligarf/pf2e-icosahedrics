@@ -2,6 +2,7 @@ import { MODULE_ID } from "./const.js";
 import { debuglog, log } from "./utils.js";
 import { setupSettings } from "./settings.js";
 import { registerJournal, isIcosahedrics, recordSession } from "./recorder.js";
+import { doHistogram } from "./histogram.js";
 
 let g_moduleVersion = "";
 

@@ -45,7 +45,7 @@ export async function registerJournal() {
   );
   if (journal || !game.user.isGM) return journal;
 
-  return JournalEntry.create({
+  journal = await JournalEntry.create({
     name: MODULE_NAME,
     ownership: {
       default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER,
@@ -56,6 +56,8 @@ export async function registerJournal() {
         badges: {},
       },
     },
+  });
+  return journal.update({
     pages: [
       {
         name: "Overview",
@@ -63,9 +65,10 @@ export async function registerJournal() {
         sort: -1000,
         text: {
           format: CONST.JOURNAL_ENTRY_PAGE_FORMATS.HTML,
-          content: `
-            <p>Use the header controls to scan chat rolls.</p>
-            <p>@Icosahedrics[${journal.uuid}]{Histogram of all sessions}</p>`,
+          content: `<ul>
+            <li>Use the header controls to scan chat rolls.</li>
+            <li>@Icosahedrics[${journal.uuid}]{Histogram over all sessions}</li>
+          </ul>`,
         },
       },
     ],
@@ -322,9 +325,9 @@ async function onToolbeltRolls(journal, message, sources, variant, actors) {
 
 function findPreviousCursor(journal) {
   return journal.pages.contents.reduce(
-    (acc, page) => {
+    (latest, page) => {
       const cursor = page.getFlag(MODULE_ID, "cursor");
-      return cursor?.lastTimestamp > acc.lastTimestamp ? cursor : acc;
+      return cursor?.lastTimestamp > latest.lastTimestamp ? cursor : latest;
     },
     {
       lastTimestamp: 0,
@@ -430,31 +433,29 @@ async function recordRolls(journal, cursor, rolls) {
   const pageNum = journal.pages.size;
   const rollcall = Object.values(participants)
     .sort((a, b) => a.localeCompare(b))
-    .reduce((str, p) => {
-      if (!str.length) return p;
-      return `${str}, ${p}`;
-    }, "");
+    .join(", ");
   const pageName = `Session ${pageNum}`;
   const page = {
     name: pageName,
     type: "text",
     text: {
       format: CONST.JOURNAL_ENTRY_PAGE_FORMATS.HTML,
-      content: `
-        <p>${when}<\p>
-        <p>Rollers: ${rollcall}<p>
-        <p>${trimmedRolls.length} rolls captured<\p>
-        <p>@Icosahedrics{${pageName} Histogram}</p>`,
+      content: `<ul>
+        <li>${when}</li>
+        <li>Rollers: ${rollcall}</li>
+        <li>${trimmedRolls.length} rolls captured</li>
+        <li>@Icosahedrics{Session Histogram}</li>
+      </ul>`,
     },
     flags: {
       [MODULE_ID]: { rolls: trimmedRolls, cursor },
     },
   };
   log(
-    `Created ${page.name}, captured ${trimmedRolls.length} rolls during ${when}`,
+    `Creating ${page.name}, captured ${trimmedRolls.length} rolls during ${when}`,
     page,
   );
-  await journal.createEmbeddedDocuments("JournalEntryPage", [page]);
+  return journal.createEmbeddedDocuments("JournalEntryPage", [page]);
 }
 
 export async function recordSession(journal) {

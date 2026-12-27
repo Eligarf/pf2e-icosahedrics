@@ -1,24 +1,60 @@
 import { debuglog, log, localizeString } from "./utils.js";
 import { MODULE_ID } from "./const.js";
 import { scoreRoll } from "./score.js";
-import { registerJournal } from "./recorder.js";
+
+import {
+  Chart,
+  BarController,
+  BarElement,
+  CategoryScale,
+  LinearScale,
+  Tooltip,
+  Legend,
+} from "chart.js";
+
+Chart.register(
+  BarController,
+  BarElement,
+  CategoryScale,
+  LinearScale,
+  Tooltip,
+  Legend,
+);
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
+const DATASET_LABELS = [
+  "rawRolls",
+  "criticalFailures",
+  "failures",
+  "successes",
+  "criticalSuccesses",
+];
+
 const ID_REGEX = /(?:^|[-.])(?:[a-zA-Z0-9]{16})(?:$|[-.])/;
 
-function describeRoll({ journal, roll, spite = false, malice = false }) {
-  if (spite && !(roll.spite >= 0)) return null;
-  if (malice && !(roll.malice >= 0)) return null;
+function describeRoll({ journal, roll, mode = "raw" }) {
+  const hasDc = "needed" in roll;
+  let metric = "";
+  switch (mode) {
+    case "spite": {
+      if (hasDc && !(roll.spite > 0)) return null;
+      if (!hasDc) break;
+      metric = localizeString(`${MODULE_ID}.description.spite-value`, {
+        spite: roll.spite,
+      });
+      break;
+    }
+    case "malice": {
+      if (hasDc && !(roll.malice > 0)) return null;
+      if (!hasDc) break;
+      metric = localizeString(`${MODULE_ID}.description.malice-value`, {
+        malice: roll.malice,
+      });
+      break;
+    }
+  }
 
-  const label = spite ? "spite" : malice ? "malice" : "";
-  const metric =
-    label.length > 0
-      ? localizeString(`${MODULE_ID}.histogram.${label}-value`, {
-          spite: roll.spite ?? "",
-          malice: roll.malice ?? "",
-        })
-      : "";
   const badges = Object.values(journal.flags[MODULE_ID].badges);
   const sources = (roll.sources ?? [])
     .map((s) => badges.find((b) => b.id === s)?.alias)
@@ -29,20 +65,22 @@ function describeRoll({ journal, roll, spite = false, malice = false }) {
   const faces = roll.was?.face
     ? `${roll.face}(${roll.was.face})`
     : `${roll.face}`;
-  const result = localizeString(`${MODULE_ID}.histogram.description`, {
+  const result = localizeString(`${MODULE_ID}.description.string`, {
     metric,
     sources,
     face: faces,
     targets: targets.length
-      ? localizeString(`${MODULE_ID}.histogram.targets`, { targets })
+      ? localizeString(`${MODULE_ID}.description.targets`, { targets })
       : "",
-    type: roll.type,
-    needed:
-      "needed" in roll
-        ? localizeString(`${MODULE_ID}.histogram.needed`, {
-            needed: roll.needed,
-          })
+    type:
+      roll.type !== undefined && roll.type !== "undefined"
+        ? localizeString(`${MODULE_ID}.description.type`, { type: roll.type })
         : "",
+    needed: hasDc
+      ? localizeString(`${MODULE_ID}.description.needed`, {
+          needed: roll.needed,
+        })
+      : "",
   });
   return result;
 }
@@ -53,11 +91,22 @@ export async function doHistogram(journal, session = null) {
 }
 
 class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
+  #chart = null;
+  #journal = null;
+  #mode = "spite";
+  #rolls = [];
+  #session = null;
+  #sessions = {};
+  #badges = {};
+  #domains = {};
+  #rollers = {};
+
   constructor(journal, session, options = {}) {
     super(journal, session, options);
 
-    this.journal = journal;
-    this.mode = "spite";
+    this.#journal = journal;
+    this.#session = session;
+    this.#chart = null;
 
     const batch = journal.pages.contents.flatMap((page) => {
       const flags = page.flags?.[MODULE_ID];
@@ -69,6 +118,10 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
             ...roll,
             session: page.id,
           };
+          if (r.domains)
+            r.domains = r.domains.filter(
+              (d) => d !== "check" && d !== "all" && !ID_REGEX.test(d),
+            );
           if ("needed" in roll) {
             const score = scoreRoll(roll);
             r.spite = Math.round(score.spite * 10) / 10;
@@ -76,11 +129,11 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
           }
           return r;
         })
-        .reduce((acc, r) => {
-          acc.push(r);
+        .reduce((rolls, r) => {
+          rolls.push(r);
           const flatCheck = r.flatCheck;
           if (flatCheck && flatCheck.face !== undefined) {
-            acc.push({
+            rolls.push({
               id: foundry.utils.randomID(),
               face: flatCheck.face,
               timestamp: r.timestamp,
@@ -91,7 +144,7 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
               domains: ["flat-check"],
             });
           }
-          return acc;
+          return rolls;
         }, []);
     });
 
@@ -114,9 +167,9 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
     for (let i = 1; i <= 20; ++i) {
       rolls[i] ??= [];
     }
-    this.rolls = rolls;
+    this.#rolls = rolls;
     const badges = Object.values(journal.flags[MODULE_ID].badges);
-    this.badges = badges;
+    this.#badges = badges;
     function findBadge(id) {
       return badges.find((b) => b.id === id);
     }
@@ -142,9 +195,8 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
       };
     }
 
-    this.session = session;
     const sessions = {
-      [this.session]: {
+      [journal.id]: {
         name: "All Sessions",
         timestamp: Infinity,
         selected: true,
@@ -172,27 +224,28 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
       }
     }
 
-    this.sessions = Object.fromEntries(
+    this.#sessions = Object.fromEntries(
       Object.entries(sessions).toSorted(
         (a, b) => b[1].timestamp - a[1].timestamp,
       ),
     );
+    sessions[session].selected = true;
 
-    this.rollers = Object.fromEntries(
+    this.#rollers = Object.fromEntries(
       Object.entries(rollers).sort((a, b) =>
         a[1].name.localeCompare(b[1].name),
       ),
     );
 
-    this.domains = Object.fromEntries(
+    this.#domains = Object.fromEntries(
       Object.entries(domains).sort((a, b) => a[0].localeCompare(b[0])),
     );
 
     debuglog("captured:", {
-      rolls: this.rolls,
-      domains: this.domains,
-      sessions: this.sessions,
-      rollers: this.rollers,
+      rolls: this.#rolls,
+      domains: this.#domains,
+      sessions: this.#sessions,
+      rollers: this.#rollers,
     });
   }
 
@@ -234,22 +287,22 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
   static async onRoller(_event, target) {
     let { name, checked } = target;
     name = name.split("-").slice(1).join("-");
-    this.rollers[name].enabled = checked;
+    this.#rollers[name].enabled = checked;
     await this.render();
   }
 
   static async onDomain(_event, target) {
     let { name, checked } = target;
     name = name.split("-").slice(1).join("-");
-    this.domains[name].enabled = checked;
+    this.#domains[name].enabled = checked;
     await this.render();
   }
 
   static async onMode(_event, target) {
     const mode =
-      target.dataset.mode ?? (this.mode === "spite" ? "malice" : "spite");
-    if (this.mode === mode) return;
-    this.mode = mode;
+      target.dataset.mode ?? (this.#mode === "spite" ? "malice" : "spite");
+    if (this.#mode === mode) return;
+    this.#mode = mode;
     await this.render();
   }
 
@@ -266,7 +319,7 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
     const inRollers = Object.entries(context.rollers).filter(
       ([_k, v]) => v.enabled,
     );
-    const journal = this.journal;
+    const journal = this.#journal;
 
     let domains = {};
     function accrueDomain(domain) {
@@ -329,69 +382,27 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
         return true;
       });
 
-      const critFails = rolls.filter((r) => r.outcome === "criticalFailure");
-      const fails = rolls.filter((r) => r.outcome === "failure");
-      const successes = rolls.filter((r) => r.outcome === "success");
-      const crits = rolls.filter((r) => r.outcome === "criticalSuccess");
-      const unknowns = rolls.filter(
-        (r) => !("outcome" in r) || r.outcome === "unknown",
-      );
-
       let result = {
         rolls: rolls,
       };
-      function outcomeTip(roll) {
-        return {
-          needed: describeRoll({
-            journal,
-            roll,
-            [context.mode.choice]: roll[context.mode.choice] > 0,
-          }),
-        };
-      }
-      if (critFails.length > 0) {
-        result.criticalFailures = {
-          count: critFails.length,
-          tooltip: critFails
-            .map((r) => outcomeTip(r))
-            .filter((t) => Object.keys(t).length),
-        };
-      }
-      if (fails.length > 0) {
-        result.failures = {
-          count: fails.length,
-          tooltip: fails
-            .map((r) => outcomeTip(r))
-            .filter((t) => Object.keys(t).length),
-        };
-      }
-      if (successes.length > 0) {
-        result.successes = {
-          count: successes.length,
-          tooltip: successes
-            .map((r) => outcomeTip(r))
-            .filter((t) => Object.keys(t).length),
-        };
-      }
-      if (crits.length > 0) {
-        result.criticalSuccesses = {
-          count: crits.length,
-          tooltip: crits
-            .map((r) => outcomeTip(r))
-            .filter((t) => Object.keys(t).length),
-        };
-      }
-      if (unknowns.length > 0)
-        result.unknowns = {
-          count: unknowns.length,
-          tooltip: unknowns
-            .map((r) => outcomeTip(r))
-            .filter((t) => Object.keys(t).length),
-        };
+
+      const critFails = rolls.filter((r) => r.outcome === "criticalFailure");
+      if (critFails.length > 0) result.criticalFailures = critFails;
+      const fails = rolls.filter((r) => r.outcome === "failure");
+      if (fails.length > 0) result.failures = fails;
+      const successes = rolls.filter((r) => r.outcome === "success");
+      if (successes.length > 0) result.successes = successes;
+      const crits = rolls.filter((r) => r.outcome === "criticalSuccess");
+      if (crits.length > 0) result.criticalSuccesses = crits;
+      const rawRolls = rolls.filter(
+        (r) => !("outcome" in r) || r.outcome === "unknown",
+      );
+      if (rawRolls.length > 0) result.rawRolls = rawRolls;
+
       results[f] = result;
     }
 
-    const badges = this.badges;
+    const badges = this.#badges;
     context.rollers = Object.fromEntries(
       Object.entries(rollers)
         .map(([k, v]) => [
@@ -415,16 +426,17 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
   async _prepareContext() {
     let context = await super._prepareContext();
 
-    const rolls = this.rolls;
+    const rolls = this.#rolls;
 
     context = {
       ...context,
-      session: this.session,
-      sessions: this.sessions,
-      rollers: this.rollers,
-      domains: this.domains,
+      journal: this.#journal,
+      session: this.#session,
+      sessions: this.#sessions,
+      rollers: this.#rollers,
+      domains: this.#domains,
       mode: {
-        choice: this.mode,
+        choice: this.#mode,
         choices: {
           spite: `${MODULE_ID}.histogram.mode.spite`,
           malice: `${MODULE_ID}.histogram.mode.malice`,
@@ -434,13 +446,13 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
     context.filteredResults = this.filter(context, rolls);
 
     context.summary = Object.values(context.filteredResults).reduce(
-      (acc, f) => {
-        acc.count += f.rolls.length;
+      (summary, f) => {
+        summary.count += f.rolls.length;
         for (let r of f.rolls) {
-          if (r?.spite > acc.peakSpite.spite) acc.peakSpite = r;
-          if (r?.malice > acc.peakMalice.malice) acc.peakMalice = r;
+          if (r?.spite > summary.peakSpite.spite) summary.peakSpite = r;
+          if (r?.malice > summary.peakMalice.malice) summary.peakMalice = r;
         }
-        return acc;
+        return summary;
       },
       {
         count: 0,
@@ -450,30 +462,226 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
     );
     if (context.mode.choice === "spite")
       context.summary.spite = describeRoll({
-        journal: this.journal,
+        journal: this.#journal,
         roll: context.summary.peakSpite,
-        spite: true,
+        mode: "spite",
       });
     else
       context.summary.malice = describeRoll({
-        journal: this.journal,
+        journal: this.#journal,
         roll: context.summary.peakMalice,
-        malice: true,
+        mode: "malice",
       });
     debuglog("context", context);
     return context;
   }
 
-  _onRender(_context, _options) {
+  _onRender(context, _options) {
     const sessionElement = this.element.querySelector(".session");
     sessionElement.addEventListener("change", async (event) => {
       const selection = event.target?.value;
       if (!selection) return;
-      this.sessions[this.session].selected = false;
-      this.session = selection;
-      this.sessions[this.session].selected = true;
+      this.#sessions[this.#session].selected = false;
+      this.#session = selection;
+      this.#sessions[selection].selected = true;
       await this.render();
     });
+
+    const canvas = this.element.querySelector('canvas[data-chart="histogram"]');
+    if (!canvas) return;
+
+    this.#chart?.destroy();
+    const values = Object.values(context.filteredResults);
+    const journal = context.journal;
+    this.#chart = new Chart(canvas, {
+      type: "bar",
+      data: {
+        labels: Object.keys(context.filteredResults),
+        datasets: [
+          {
+            label: localizeString(`${MODULE_ID}.histogram.rawRoll`),
+            data: values.map((v) => v.rawRolls?.length ?? 0),
+            backgroundColor: "gray",
+            borderColor: "#a0a0a0",
+            borderWidth: 1,
+          },
+          {
+            label: localizeString(`${MODULE_ID}.histogram.criticalFailure`),
+            data: values.map((v) => v.criticalFailures?.length ?? 0),
+            backgroundColor: "red",
+            borderColor: "#f07171",
+            borderWidth: 1,
+          },
+          {
+            label: localizeString(`${MODULE_ID}.histogram.failure`),
+            data: values.map((v) => v.failures?.length ?? 0),
+            backgroundColor: "orange",
+            borderColor: "#ffb366",
+            borderWidth: 1,
+          },
+          {
+            label: localizeString(`${MODULE_ID}.histogram.success`),
+            data: values.map((v) => v.successes?.length ?? 0),
+            backgroundColor: "blue",
+            borderColor: "#66a3ff",
+            borderWidth: 1,
+          },
+          {
+            label: localizeString(`${MODULE_ID}.histogram.criticalSuccess`),
+            data: values.map((v) => v.criticalSuccesses?.length ?? 0),
+            backgroundColor: "green",
+            borderColor: "#66cc80",
+            borderWidth: 1,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: { stacked: true },
+          y: { beginAtZero: true, stacked: true, ticks: { precision: 0 } },
+        },
+        plugins: {
+          legend: { position: "bottom" },
+          tooltip: {
+            mode: "nearest",
+            intersect: true,
+            callbacks: {
+              title: (items) => {
+                const label = items[0]?.label;
+                return localizeString(`${MODULE_ID}.histogram.segment.face`, {
+                  face: label,
+                });
+              },
+              label: (item) => {
+                return localizeString(
+                  `${MODULE_ID}.histogram.segment.${DATASET_LABELS[item.datasetIndex]}`,
+                  {
+                    count: item.parsed.y,
+                  },
+                );
+              },
+              afterBody: (items) => {
+                const item = items[0];
+                const face = item.dataIndex + 1;
+                const outcome = DATASET_LABELS[item.datasetIndex];
+                const results = context.filteredResults[face];
+                let rolls = results[outcome];
+                switch (context.mode.choice) {
+                  case "spite":
+                    rolls = rolls.sort(
+                      (a, b) => (b.spite ?? 0) - (a.spite ?? 0),
+                    );
+                    break;
+                  case "malice":
+                    rolls = rolls.sort(
+                      (a, b) => (b.malice ?? 0) - (a.malice ?? 0),
+                    );
+                    break;
+                  case "venom":
+                    rolls = rolls.sort(
+                      (a, b) =>
+                        (b.spite ?? 0) -
+                        (b.malice ?? 0) -
+                        ((a.spite ?? 0) - (a.malice ?? 0)),
+                    );
+                    break;
+                  case "bias":
+                    rolls = rolls.sort(
+                      (a, b) =>
+                        (b.malice ?? 0) -
+                        (b.spite ?? 0) -
+                        ((a.malice ?? 0) - (a.spite ?? 0)),
+                    );
+                    break;
+                }
+                const lines = [];
+                if (rolls.length <= 6) {
+                  for (let roll of rolls) {
+                    const line = describeRoll({
+                      journal,
+                      roll,
+                    });
+                    if (line) lines.push(line);
+                  }
+                } else {
+                  const top3 = rolls.slice(0, 3);
+                  const summary = rolls.reduce(
+                    (summary, roll) => {
+                      for (const d of roll.domains ?? []) {
+                        if (context.domains[d]?.enabled) continue;
+                        summary.domains[d] = (summary.domains[d] ?? 0) + 1;
+                      }
+                      const rollers =
+                        context.mode.choice === "spite"
+                          ? (roll.sources ?? [])
+                          : context.mode.choice === "malice"
+                            ? (roll.targets ?? [])
+                            : [];
+                      for (const r of rollers ?? []) {
+                        if (context.rollers[r]?.enabled) continue;
+                        summary.rollers[r] = (summary.rollers[r] ?? 0) + 1;
+                      }
+                      return summary;
+                    },
+                    {
+                      rollers: {},
+                      domains: {},
+                    },
+                  );
+                  for (const roll of top3) {
+                    const line = describeRoll({
+                      journal,
+                      roll,
+                    });
+                    if (line) lines.push(line);
+                  }
+                  lines.push(
+                    localizeString(`${MODULE_ID}.histogram.segment.extra`, {
+                      count: rolls.length - 3,
+                    }),
+                  );
+                  const domains = Object.entries(summary.domains)
+                    .filter(([_k, v]) => v < rolls.length)
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, 2)
+                    .map(([k, _v]) => k)
+                    .join(", ");
+                  lines.push(
+                    localizeString(`${MODULE_ID}.histogram.segment.domains`, {
+                      domains,
+                    }),
+                  );
+                  const badges = this.#badges;
+                  function findBadge(id) {
+                    return badges.find((b) => b.id === id);
+                  }
+                  const rollers = Object.entries(summary.rollers)
+                    .filter(([_k, v]) => v < rolls.length)
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, 2)
+                    .map(([k, _v]) => findBadge(k).alias)
+                    .join(", ");
+                  lines.push(
+                    localizeString(`${MODULE_ID}.histogram.segment.rollers`, {
+                      rollers,
+                    }),
+                  );
+                }
+                return lines;
+              },
+            },
+          },
+        },
+      },
+    });
+  }
+
+  _onClose(options) {
+    this.#chart?.destroy();
+    this.#chart = null;
+    super._onClose(options);
   }
 
   static async #onSubmit(_event, _form, _formData) {
