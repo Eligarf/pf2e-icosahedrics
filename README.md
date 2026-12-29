@@ -13,16 +13,23 @@ Now, inspired by real science, you can have the empirical correlations for your 
 
 (*Note: analyses not guaranteed to contain actual science*)
 
+# Example of successive filterings on an overall histogram
+
+![Overall Histogram](https://raw.githubusercontent.com/Eligarf/pf2e-icosahedrics/main/assets/overall.png)
+![Filtering by Roller](https://raw.githubusercontent.com/Eligarf/pf2e-icosahedrics/main/assets/runner.png)
+![Filtering by 'attack' domain](https://raw.githubusercontent.com/Eligarf/pf2e-icosahedrics/main/assets/attack.png)
+![Filtering by 'firearms'](https://raw.githubusercontent.com/Eligarf/pf2e-icosahedrics/main/assets/firearms.png)
+
 ## Why would you write a piece of statistical nonsense like this?
 
 This is self-therapy for an extended run of bad luck with my characters; either I get proof of the conspiracy against me, or I make the problem go away by shining the _Spotlight of Truth_ upon the baleful spheroids and they start behaving with a more uniform distribution. There are other dice loggers out there that I could use, but they don't validate my feelings.
 
 ## But as a GM, I have to build mystery by obfuscating feedback and impairing player agency - my rolls must remain secret for all time!
 
-Well, don't use this then; like it or not, the HTML already contains the data even though it isn't visible to the player. The module doesn't update its accessible roll data until after a session ends, but the DCs and GM roll data will be in the database at that time, and is necessary for both the SPITE and MALICE calculations.
+Well, don't use this then. The module doesn't update any histograms until after a session is captured by the GM, but the DCs and GM roll data will be visible in the histogram at that point.
 
 ## How it works
 
-A journal entry (by default called 'PF2e Icosahedrics') is automatically added to track all the d20 roll data, with each session getting its own page. The data is tracked in flags within those pages, so the text of the page itself is a very high-level summary. The journal entry and page title names can be renamed as you choose without affecting module behavior, and you have complete freedom to edit the text since the data is in the flags - you can even delete session pages if you choose. A scan is triggered by using the journal entry `Toggle Controls` menu on the title bar and selecting `Scan Chat Messages for d20 Rolls`. It will check its data to see the timestamp of the last message it had previously scanned and scan the chat log, ignoring any data it had previously scanned. It knows how to grab both *PF2e Toolbelt* and *PF2e Utility Buttons* d20 rolls in addition to the normal data stored in the PF2e roll cards.
+A journal entry (by default called 'PF2e Icosahedrics') is automatically added to track all the d20 roll data, with each session getting its own page. The data is tracked in flags within those pages, so the text of the page itself is a very high-level summary. The journal entry and page title names can be renamed as you choose without affecting module behavior, and you have complete freedom to edit the text since the data is in the flags - you can even delete session pages if you choose. A scan is triggered either by flushing the chat cache or by using the journal entry `Toggle Controls` menu on the title bar and selecting `Scan Chat Messages for d20 Rolls`. It will check its data to see the timestamp of the last message it had previously scanned and scan the chat log, ignoring any data it had previously scanned. It knows how to grab both *PF2e Toolbelt* and *PF2e Utility Buttons* d20 rolls in addition to the normal data stored in the PF2e roll cards.
 
-Recorded session data can be viewed as a histogram by selecting `Icosahedrics Histogram` on the `Toggle Controls` menu.
+The newly created session page will have a clickable button that will launch the histogram for that session.
