@@ -2,29 +2,43 @@
   <div class="pf2e-icosahedrics-container" style="position: relative; height: 220px; width: 100%;">
     <canvas data-chart="histogram"></canvas>
   </div>
-  <div class="pf2e-icosahedrics-summary">
-    <p>{{summary.count}} Rolls</p>
-    {{#if summary.spite}}
-      <p>{{summary.spite}}</p>
-    {{/if}}
-    {{#if summary.malice}}
-      <p>{{summary.malice}}</p>
-    {{/if}}
-  </div>
+  <fieldset class="pf2e-icosahedrics-summary">
+    <legend>{{summary.count}}</legend>
+    <p>{{summary.title}}</p>
+    {{#each summary.top3}}
+      <p>{{this}}</p>
+    {{/each}}
+  </fieldset>
   <br />
-  <div>
-    <label><h3>{{localize "pf2e-icosahedrics.histogram.mode.label"}}</h3></label>
-    <select name="mode" class="mode">
-      {{#each modes}}
-        <option value="{{@key}}" {{#if selected}}selected{{/if}}>
-          {{localize label}}
-        </option>
-      {{/each}}
-    </select>
-  </div>
+  <fieldset class="pf2e-icosahedric-selectors">
+    <legend>{{ localize "pf2e-icosahedrics.histogram.selectors"}}</legend>
+    <div class="form-group">
+      <label><h3>{{localize "pf2e-icosahedrics.histogram.mode.label"}}</h3></label>
+      <select name="mode" class="mode">
+        {{#each modes}}
+          <option value="{{@key}}" {{#if selected}}selected{{/if}}>
+            {{localize label}}
+          </option>
+        {{/each}}
+      </select>
+    </div>
+    <br />
+    <div class="form-group">
+      <label><h3>{{localize "pf2e-icosahedrics.histogram.sessions"}}</h3></label>
+      <select name="session" class="session">
+        {{#each sessions}}
+          <option value="{{@key}}" {{#if selected}}selected{{/if}}>{{name}}</option>
+        {{/each}}
+      </select>
+    </div>
+  </fieldset>
   <br />
-  <div>
-    <div>
+  <fieldset class="pf2e-icosahedrics.filters">
+    <legend>{{localize "pf2e-icosahedrics.histogram.filters"}}</legend>
+    <button type="button" data-action="onClear">
+      <i class="fa-solid fa-filter-circle-xmark"></i>{{localize "pf2e-icosahedrics.histogram.clear"}}
+    </button>
+    <div class="form-group">
       <label><h3>{{localize "pf2e-icosahedrics.histogram.rollers"}}</h3></label>
       {{#each rollers}}
         <input
@@ -37,16 +51,7 @@
       {{/each}}
     </div>
     <br />
-    <div>
-      <label><h3>{{localize "pf2e-icosahedrics.histogram.sessions"}}</h3></label>
-      <select name="session" class="session">
-        {{#each sessions}}
-          <option value="{{@key}}" {{#if selected}}selected{{/if}}>{{name}}</option>
-        {{/each}}
-      </select>
-    </div>
-    <br />
-    <div>
+    <div class="form-group">
       <label><h3>{{localize "pf2e-icosahedrics.histogram.domains"}}</h3></label>
       {{#each domains}}
         <input
@@ -59,4 +64,4 @@
       {{/each}}
     </div>
   </div>
-</div>
+</fieldset>

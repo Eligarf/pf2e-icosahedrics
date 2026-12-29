@@ -9,7 +9,8 @@
 
 # PF2e Icosahedrics
 
-Now, inspired by real science, you can have the empirical correlations for your d20 rolls to finally justify your suspicions about these little orbs of hate! This module records PF2e d20 rolls (including domains, action type, DC, targets, etc.), allowing you to drill down into specific domains when showing the histogram of recorded results, where both Stochastic Polyhedral Indicidence of Trauma Estimate (SPITE) and Malevolant Adversarial Luck-Incurred Consequence Estimate (MALICE) metrics are available to unmask the "randomness".
+Now, inspired by real science, you can have the empirical correlations for your d20 rolls to finally justify your suspicions about these little orbs of hate! This module records PF2e d20 rolls (including domains, action type, DC, targets, etc.), allowing you to drill down into specific domains when showing the histogram of recorded results, where metrics such as Stochastic Polyhedral Indicidence of Trauma Estimate (SPITE) or Bilateral Inequity Attribution Score (BIAS) are available to unmask the "randomness".
+
 (*Note: analyses not guaranteed to contain actual science*)
 
 ## Why would you write a piece of statistical nonsense like this?

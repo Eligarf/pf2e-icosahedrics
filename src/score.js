@@ -131,3 +131,8 @@ export function scoreRoll(roll) {
     malice: Math.max(isScore.malice, wasScore.malice),
   };
 }
+
+export function sortRolls(rolls, mode) {
+  const sorted = rolls.sort((a, b) => (b[mode] ?? 0) - (a[mode] ?? 0));
+  return sorted;
+}

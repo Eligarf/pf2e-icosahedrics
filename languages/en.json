@@ -1,5 +1,9 @@
 {
   "pf2e-icosahedrics": {
+    "spite": "SPITE",
+    "malice": "MALICE",
+    "venom": "VENOM",
+    "bias": "BIAS",
     "journal": {
       "record": "Scan Chat Messages for d20 Rolls",
       "histogram": "Icosahedrics Histogram"
@@ -17,11 +21,17 @@
       "string": "{metric}{needed}{sources} rolled {face}{targets}{type}",
       "spite-value": "{spite}: ",
       "malice-value": "{malice}: ",
-      "bias-value": "{bias}: ",
-      "venom-value": "{venom}: "
+      "venom-value": "{venom}: ",
+      "bias-value": "{bias}: "
     },
     "histogram": {
       "title": "Rolls histogram",
+      "summary": "Summary",
+      "rolls": "{count} matching rolls",
+      "top3": "Top 3 {metric} scores:",
+      "selectors": "Selectors",
+      "filters": "Filters",
+      "clear": "Clear Filters",
       "sessions": "Sessions",
       "rollers": "Rollers",
       "types": "Types",
@@ -29,10 +39,10 @@
       "mode": {
         "label": "Mode",
         "raw": "No Analysis",
-        "spite": "SPITE (Stochastic Polyhedral Incidence of Trauma Estimate) - Measures roller failure",
-        "malice": "MALICE (Malevolent Adversarial Luck-Induced Consequence Estimate) - Measures opponent luck against roller",
+        "spite": "SPITE (Stochastic Polyhedral Incidence of Trauma Estimate) - Measures roller misfortune",
+        "malice": "MALICE (Malevolent Adversarial Luck-Induced Consequence Estimate) - Measures opponent fortune against roller",
         "venom": "VENOM (Variance Estimate of Net Oppositional Misfortune) - Signed net misfortune (Spite minus Malice)",
-        "bias": "BIAS (Bilateral Incident Assessment Statistic) - Net karmic erosion (Malice minus Spite)"
+        "bias": "BIAS (Bilateral Inequity Attribution Score) - Signed net opponent fortune (Malice minus Spite)"
       },
       "total-rolls": "Total: {total}",
       "segment": {

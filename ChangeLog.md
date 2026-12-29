@@ -1,6 +1,12 @@
+# v2.0.0-beta3
+
+- Added a 'Clear Filters' button
+- Added npm building
+- More details in histogram summary
+
 # v2.0.0-beta2
 
-- Added Variance Estimate of Net Oppositional Misfortune (VENOM) and Bilateral Incident Assessment Statistic (BIAS)
+- Added Variance Estimate of Net Oppositional Misfortune (VENOM) and Bilateral Inenquity Attribution Score (BIAS)
 - Mode is now a dropdown since we now have five modes including raw roll mode.
 
 # v2.0.0-beta1
