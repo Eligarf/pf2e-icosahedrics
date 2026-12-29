@@ -40,7 +40,7 @@
         "label": "Mode",
         "raw": "No Analysis",
         "spite": "SPITE (Stochastic Polyhedral Incidence of Trauma Estimate) - Measures roller misfortune",
-        "malice": "MALICE (Malevolent Adversarial Luck-Induced Consequence Estimate) - Measures opponent fortune against roller",
+        "malice": "MALICE (Malevolent Adversarial Luck-Induced Consequence Estimate) - Measures opponent fortune against target",
         "venom": "VENOM (Variance Estimate of Net Oppositional Misfortune) - Signed net misfortune (Spite minus Malice)",
         "bias": "BIAS (Bilateral Inequity Attribution Score) - Signed net opponent fortune (Malice minus Spite)"
       },

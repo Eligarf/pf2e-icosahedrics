@@ -50,8 +50,8 @@ function scoreFace(roll, face, outcome) {
       break;
   }
 
-  if (face === 1) score.spite += 1.0;
-  else if (face === 20) score.malice += 1.0;
+  if (face === 1) bias.spite += 1.0;
+  else if (face === 20) bias.malice += 1.0;
 
   const margin = face - roll.needed;
   if (
@@ -59,21 +59,25 @@ function scoreFace(roll, face, outcome) {
     (spiteCf && margin === -11) ||
     (maliceCf && margin === 9)
   )
-    score.spite += 0.5;
+    bias.spite += 0.5;
   if (
     margin === 0 ||
     (maliceCf && margin === 10) ||
     (spiteCf && margin === -10)
   )
-    score.malice += 0.5;
+    bias.malice += 0.5;
 
   const winningFaces = computeWinningFaces(roll.needed);
-  const successChance = winningFaces / 20;
-  const scale = 2.0 * successChance;
-  score.spite = bias.spite + scale * score.spite;
-  score.malice = bias.malice + (2.0 - scale) * score.malice;
+  const rawSuccessChance = winningFaces / 20;
+  const successChance = Math.max(1 / 400, rawSuccessChance);
+  const failureChance = Math.max(1 / 400, 1 - rawSuccessChance);
 
-  return score;
+  const spiteScale = -Math.log2(failureChance);
+  const maliceScale = -Math.log2(successChance);
+  return {
+    spite: bias.spite + spiteScale * score.spite,
+    malice: bias.malice + maliceScale * score.malice,
+  };
 }
 
 export function scoreRoll(roll) {
