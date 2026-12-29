@@ -3,6 +3,7 @@
 - Added a 'Clear Filters' button
 - Added npm building
 - More details in histogram summary
+- Remove correlated domains from the list if it starts growing too large
 
 # v2.0.0-beta2
 

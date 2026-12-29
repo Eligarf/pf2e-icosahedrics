@@ -30,11 +30,18 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: replace js and css files with minified ones
-        run: |
-          npx esbuild src/main.js --bundle --minify --outfile=dist/main.min.js --sourcemap
-          npx esbuild src/style.css --minify --outfile=dist/style.min.css
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
 
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build module
+        run: npm run build
+      
       # Extracted version fallback: parses release tags or generates a fake test version string
       - name: Extract tag version number
         id: get_version

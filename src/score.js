@@ -136,3 +136,51 @@ export function sortRolls(rolls, mode) {
   const sorted = rolls.sort((a, b) => (b[mode] ?? 0) - (a[mode] ?? 0));
   return sorted;
 }
+
+export function findDomainClusters(rolls, { minSize = 2 } = {}) {
+  if (!Array.isArray(rolls) || rolls.length === 0) return [];
+
+  const domainMasks = new Map();
+
+  for (let rollIndex = 0; rollIndex < rolls.length; rollIndex++) {
+    const bit = 1n << BigInt(rollIndex);
+    const seenInRoll = rolls[rollIndex]?.domains ?? [];
+
+    for (const domain of seenInRoll) {
+      domainMasks.set(domain, (domainMasks.get(domain) ?? 0n) | bit);
+    }
+  }
+
+  const clustersByMask = new Map();
+  for (const [domain, mask] of domainMasks) {
+    let group = clustersByMask.get(mask);
+    if (!group) {
+      group = [];
+      clustersByMask.set(mask, group);
+    }
+    group.push(domain);
+  }
+
+  const results = [];
+  for (const [mask, domains] of clustersByMask) {
+    if (domains.length < minSize) continue;
+    domains.sort((a, b) => a.split("-").length - b.split("-").length);
+
+    const rollIndices = [];
+    for (let i = 0; i < rolls.length; i++) {
+      if ((mask & (1n << BigInt(i))) !== 0n) {
+        rollIndices.push(i);
+      }
+    }
+
+    results.push({
+      key: domains[0],
+      dups: domains.slice(1),
+      count: rollIndices.length,
+    });
+  }
+
+  results.sort((a, b) => b.count - a.count || b.dups.length - a.dups.length);
+
+  return results;
+}

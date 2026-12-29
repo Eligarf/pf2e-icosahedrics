@@ -27,7 +27,7 @@
     "histogram": {
       "title": "Rolls histogram",
       "summary": "Summary",
-      "rolls": "{count} matching rolls",
+      "rolls": "{count} matching rolls, {domains} domains, {rollers} rollers",
       "top3": "Top 3 {metric} scores:",
       "selectors": "Selectors",
       "filters": "Filters",

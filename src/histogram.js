@@ -1,6 +1,6 @@
 import { debuglog, log, localizeString } from "./utils.js";
 import { MODULE_ID } from "./const.js";
-import { scoreRoll, sortRolls } from "./score.js";
+import { findDomainClusters, scoreRoll, sortRolls } from "./score.js";
 
 import {
   Chart,
@@ -496,9 +496,20 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
     const flattenedRolls = Object.values(context.filteredResults).flatMap(
       (f) => f.rolls,
     );
+    const baseDomainCount = Object.keys(context.domains).length;
+    if (baseDomainCount > 50) {
+      const clusters = findDomainClusters(flattenedRolls);
+      const dups = clusters.flatMap((c) => c.dups);
+      for (let d of dups) {
+        delete context.domains[d];
+      }
+    }
+
     context.summary = {
       count: localizeString(`${MODULE_ID}.histogram.rolls`, {
         count: flattenedRolls.length,
+        domains: baseDomainCount,
+        rollers: Object.keys(context.rollers).length,
       }),
       title: localizeString(`${MODULE_ID}.histogram.top3`, {
         metric: localizeString(`${MODULE_ID}.${this.#mode}`),
