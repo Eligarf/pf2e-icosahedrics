@@ -33,35 +33,35 @@ const DATASET_LABELS = [
 
 const ID_REGEX = /(?:^|[-.])(?:[a-zA-Z0-9]{16})(?:$|[-.])/;
 
-function describeRoll({ journal, roll, mode = "raw" }) {
+function describeRoll({ journal, roll, metric = "raw" }) {
   const hasDc = "needed" in roll;
-  let metric = "";
+  let label = "";
   if (hasDc) {
-    switch (mode) {
+    switch (metric) {
       case "spite": {
         if (!(roll.spite > 0)) break;
-        metric = localizeString(`${MODULE_ID}.description.spite-value`, {
+        label = localizeString(`${MODULE_ID}.description.spite-value`, {
           spite: roll.spite,
         });
         break;
       }
       case "malice": {
         if (!(roll.malice > 0)) break;
-        metric = localizeString(`${MODULE_ID}.description.malice-value`, {
+        label = localizeString(`${MODULE_ID}.description.malice-value`, {
           malice: roll.malice,
         });
         break;
       }
       case "venom": {
         if (!("venom" in roll)) break;
-        metric = localizeString(`${MODULE_ID}.description.venom-value`, {
+        label = localizeString(`${MODULE_ID}.description.venom-value`, {
           venom: roll.venom,
         });
         break;
       }
       case "bias": {
         if (!("bias" in roll)) break;
-        metric = localizeString(`${MODULE_ID}.description.bias-value`, {
+        label = localizeString(`${MODULE_ID}.description.bias-value`, {
           bias: roll.bias,
         });
         break;
@@ -80,7 +80,7 @@ function describeRoll({ journal, roll, mode = "raw" }) {
     ? `${roll.face}(${roll.was.face})`
     : `${roll.face}`;
   const result = localizeString(`${MODULE_ID}.description.string`, {
-    metric,
+    metric: label,
     sources,
     face: faces,
     targets: targets.length
@@ -107,29 +107,29 @@ export async function doHistogram(journal, session = null) {
 class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
   #chart = null;
   #journal = null;
-  #mode = "spite";
+  #metric = "spite";
   #rolls = [];
   #session = null;
   #sessions = {};
   #badges = {};
   #domains = {};
   #rollers = {};
-  #modes = {
+  #metrics = {
     raw: {
-      label: `${MODULE_ID}.histogram.mode.raw`,
+      label: `${MODULE_ID}.histogram.metric.raw`,
     },
     spite: {
-      label: `${MODULE_ID}.histogram.mode.spite`,
+      label: `${MODULE_ID}.histogram.metric.spite`,
       selected: true,
     },
     malice: {
-      label: `${MODULE_ID}.histogram.mode.malice`,
+      label: `${MODULE_ID}.histogram.metric.malice`,
     },
     venom: {
-      label: `${MODULE_ID}.histogram.mode.venom`,
+      label: `${MODULE_ID}.histogram.metric.venom`,
     },
     bias: {
-      label: `${MODULE_ID}.histogram.mode.bias`,
+      label: `${MODULE_ID}.histogram.metric.bias`,
     },
   };
 
@@ -379,7 +379,7 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
           if (!domains.includes(k)) return false;
         }
         for (let [k] of inRollers) {
-          switch (this.#mode) {
+          switch (this.#metric) {
             case "raw":
             case "spite": {
               const sources = r.sources;
@@ -409,7 +409,7 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
         for (let d of r.domains ?? []) {
           accrueDomain(d);
         }
-        switch (this.#mode) {
+        switch (this.#metric) {
           case "spite":
           case "raw":
             for (let s of r.sources ?? []) {
@@ -484,8 +484,8 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
     context = {
       ...context,
       journal: this.#journal,
-      mode: this.#mode,
-      modes: this.#modes,
+      metric: this.#metric,
+      metrics: this.#metrics,
       session: this.#session,
       sessions: this.#sessions,
       rollers: this.#rollers,
@@ -512,12 +512,16 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
         rollers: Object.keys(context.rollers).length,
       }),
       title: localizeString(`${MODULE_ID}.histogram.top3`, {
-        metric: localizeString(`${MODULE_ID}.${this.#mode}`),
+        metric: localizeString(`${MODULE_ID}.${this.#metric}`),
       }),
-      top3: sortRolls([...flattenedRolls], this.#mode)
+      top3: sortRolls([...flattenedRolls], this.#metric)
         .slice(0, 3)
         .map((r) =>
-          describeRoll({ journal: this.#journal, roll: r, mode: this.#mode }),
+          describeRoll({
+            journal: this.#journal,
+            roll: r,
+            metric: this.#metric,
+          }),
         ),
     };
     debuglog("context", context);
@@ -535,13 +539,13 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
       await this.render();
     });
 
-    const modeElement = this.element.querySelector(".mode");
-    modeElement.addEventListener("change", async (event) => {
-      const mode = event.target?.value;
-      if (!mode) return;
-      this.#modes[this.#mode].selected = false;
-      this.#mode = mode;
-      this.#modes[mode].selected = true;
+    const metricElement = this.element.querySelector(".metric");
+    metricElement.addEventListener("change", async (event) => {
+      const metric = event.target?.value;
+      if (!metric) return;
+      this.#metrics[this.#metric].selected = false;
+      this.#metric = metric;
+      this.#metrics[metric].selected = true;
       await this.render();
     });
 
@@ -603,7 +607,7 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
         plugins: {
           legend: { position: "bottom" },
           tooltip: {
-            mode: "nearest",
+            metric: "nearest",
             intersect: true,
             callbacks: {
               title: (items) => {
@@ -625,20 +629,20 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
                 const face = item.dataIndex + 1;
                 const outcome = DATASET_LABELS[item.datasetIndex];
                 const results = context.filteredResults[face];
-                let rolls = sortRolls(results[outcome], this.#mode);
+                let rolls = sortRolls(results[outcome], this.#metric);
                 const lines = [];
                 if (rolls.length <= 6) {
                   for (let roll of rolls) {
                     const line = describeRoll({
                       journal,
                       roll,
-                      mode: context.mode,
+                      metric: context.metric,
                     });
                     if (line) lines.push(line);
                   }
                 } else {
                   const top3 = rolls.slice(0, 3);
-                  const mode = this.#mode;
+                  const metric = this.#metric;
                   const summary = rolls.reduce(
                     (summary, roll) => {
                       for (const d of roll.domains ?? []) {
@@ -646,7 +650,7 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
                         summary.domains[d] = (summary.domains[d] ?? 0) + 1;
                       }
                       let rollers = [];
-                      switch (mode) {
+                      switch (metric) {
                         case "raw":
                         case "spite":
                           rollers = roll.sources ?? [];
@@ -676,7 +680,7 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
                     const line = describeRoll({
                       journal,
                       roll,
-                      mode: context.mode,
+                      metric: context.metric,
                     });
                     if (line) lines.push(line);
                   }

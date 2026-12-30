@@ -36,8 +36,8 @@
       "rollers": "Rollers",
       "types": "Types",
       "domains": "Domains",
-      "mode": {
-        "label": "Mode",
+      "metric": {
+        "label": "Metric",
         "raw": "No Analysis",
         "spite": "SPITE (Stochastic Polyhedral Incidence of Trauma Estimate) - Measures roller misfortune",
         "malice": "MALICE (Malevolent Adversarial Luck-Induced Consequence Estimate) - Measures opponent fortune against target",

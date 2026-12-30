@@ -13,9 +13,9 @@
   <fieldset class="pf2e-icosahedric-selectors">
     <legend>{{ localize "pf2e-icosahedrics.histogram.selectors"}}</legend>
     <div class="form-group">
-      <label><h3>{{localize "pf2e-icosahedrics.histogram.mode.label"}}</h3></label>
-      <select name="mode" class="mode">
-        {{#each modes}}
+      <label><h3>{{localize "pf2e-icosahedrics.histogram.metric.label"}}</h3></label>
+      <select name="metric" class="metric">
+        {{#each metrics}}
           <option value="{{@key}}" {{#if selected}}selected{{/if}}>
             {{localize label}}
           </option>

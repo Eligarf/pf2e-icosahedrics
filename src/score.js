@@ -136,8 +136,8 @@ export function scoreRoll(roll) {
   };
 }
 
-export function sortRolls(rolls, mode) {
-  const sorted = rolls.sort((a, b) => (b[mode] ?? 0) - (a[mode] ?? 0));
+export function sortRolls(rolls, metric) {
+  const sorted = rolls.sort((a, b) => (b[metric] ?? 0) - (a[metric] ?? 0));
   return sorted;
 }
 

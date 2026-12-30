@@ -1,3 +1,7 @@
+# v2.0.0
+
+- Use 'metric' instead of 'mode'
+
 # v2.0.0-beta3
 
 - Added a 'Clear Filters' button
