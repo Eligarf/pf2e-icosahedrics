@@ -187,7 +187,25 @@ function recordRoll({
     sources,
   };
   if (type !== undefined) entry.type = type;
-  if (targets.length > 0) entry.targets = targets;
+  if (targets.length > 0) {
+    entry.targets = targets;
+    const s = new Set(sources);
+    const t = new Set(targets);
+    if (s.size > 0 && s.size === t.size && s.isSubsetOf(t)) {
+      console.trace(`pf2e-icosahedrics | sources=targets`, {
+        message,
+        type,
+        sources,
+        face,
+        targets,
+        needs,
+        outcome,
+        was,
+        flatCheck,
+        domains,
+      });
+    }
+  }
   if (outcome !== OUTCOME[0]) entry.outcome = outcome;
   if (!isNaN(needs)) entry.needed = needs;
   if (flatCheck !== undefined) entry.flatCheck = flatCheck;

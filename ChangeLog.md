@@ -1,6 +1,7 @@
 # v2.1.0
 
-- Added an append to latest session option rather than always having to make a new session
+- Option to append to latest session rather than always having to make a new session
+- Added high-pass metric filter
 
 # v2.0.0
 

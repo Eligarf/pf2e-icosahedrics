@@ -37,10 +37,10 @@
     <legend>{{localize "pf2e-icosahedrics.histogram.filters"}}</legend>
     <div class="form-group pf2e-icosahedrics-one-line">
       <button type="button" data-action="onClear">
-        <i class="fa-solid fa-filter-circle-xmark"></i> {{localize "pf2e-icosahedrics.histogram.clear"}}
+        <i class="fa-solid fa-filter-circle-xmark"></i> {{localize 'pf2e-icosahedrics.histogram.clear'}}
       </button>
       {{#if scoreable}}
-        <label class="pf2e-icosahedrics-checkbox">
+        <label class="pf2e-icosahedrics-checkbox" title="{{localize 'pf2e-icosahedrics.histogram.scoreHint'}}">
           <input
             data-action="onScore"
             type="checkbox"
