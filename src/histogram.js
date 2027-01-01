@@ -114,6 +114,8 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
   #badges = {};
   #domains = {};
   #rollers = {};
+  #scoreFilter = false;
+  #minScore = 0.0;
   #metrics = {
     raw: {
       label: `${MODULE_ID}.histogram.metric.raw`,
@@ -142,9 +144,10 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
       closeOnSubmit: false,
     },
     actions: {
+      onClear: Histogram.onClear,
+      onScore: Histogram.onScore,
       onRoller: Histogram.onRoller,
       onDomain: Histogram.onDomain,
-      onClear: Histogram.onClear,
     },
     window: {
       icon: "fas fa-chart",
@@ -205,21 +208,6 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
           return rolls;
         }, []);
     });
-
-    // const types = batch.reduce((acc, r) => {
-    //   const type = r.type;
-    //   acc[type] = (acc[type] || 0) + 1;
-    //   return acc;
-    // }, {});
-    // debuglog("types", types);
-    // const spites = batch
-    //   .filter((r) => r.spite > 0)
-    //   .sort((a, b) => b.spite - a.spite);
-    // debuglog("spites", spites);
-    // const malices = batch
-    //   .filter((r) => r.malice > 0)
-    //   .sort((a, b) => b.malice - a.malice);
-    // debuglog("malices", malices);
 
     const rolls = Object.groupBy(batch, (r) => r.face);
     for (let i = 1; i <= 20; ++i) {
@@ -317,6 +305,24 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
     },
   };
 
+  static async onClear(_event, _target) {
+    for (let d of Object.values(this.#domains)) {
+      d.enabled = false;
+    }
+    for (let r of Object.values(this.#rollers)) {
+      r.enabled = false;
+    }
+    this.#scoreFilter = false;
+    this.#minScore = 0.0;
+    await this.render();
+  }
+
+  static async onScore(_event, target) {
+    let { checked } = target;
+    this.#scoreFilter = checked;
+    await this.render();
+  }
+
   static async onRoller(_event, target) {
     let { name, checked } = target;
     name = name.split("-").slice(1).join("-");
@@ -328,16 +334,6 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
     let { name, checked } = target;
     name = name.split("-").slice(1).join("-");
     this.#domains[name].enabled = checked;
-    await this.render();
-  }
-
-  static async onClear(_event, _target) {
-    for (let d of Object.values(this.#domains)) {
-      d.enabled = false;
-    }
-    for (let r of Object.values(this.#rollers)) {
-      r.enabled = false;
-    }
     await this.render();
   }
 
@@ -368,10 +364,19 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
       };
     }
 
+    const peak = {
+      spite: 0.0,
+      malice: 0.0,
+      venom: -Infinity,
+      bias: -Infinity,
+    };
+
     for (let f of Object.keys(allRolls)) {
       const rolls = allRolls[f].filter((r) => {
         // First filter
         if (this.#session !== journal.id && r.session !== this.#session)
+          return false;
+        if (this.#scoreFilter && !(r[this.#metric] >= this.#minScore))
           return false;
         for (let [k] of inDomains) {
           const domains = r.domains;
@@ -406,6 +411,11 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
         }
 
         // Then accrue
+        peak.spite = r?.spite > peak.spite ? r.spite : peak.spite;
+        peak.malice = r?.malice > peak.malice ? r.malice : peak.malice;
+        peak.venom = r?.venom > peak.venom ? r.venom : peak.venom;
+        peak.bias = r?.bias > peak.bias ? r.bias : peak.bias;
+
         for (let d of r.domains ?? []) {
           accrueDomain(d);
         }
@@ -472,6 +482,7 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
     context.domains = Object.fromEntries(
       Object.entries(domains).toSorted((a, b) => a[0].localeCompare(b[0])),
     );
+    context.peak = peak;
 
     return results;
   }
@@ -490,8 +501,12 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
       sessions: this.#sessions,
       rollers: this.#rollers,
       domains: this.#domains,
+      scoreable: this.#metric !== "raw",
+      scoreFilter: this.#scoreFilter,
+      minScore: this.#minScore,
     };
     context.filteredResults = this.filter(context, rolls);
+    context.maxScore = context.peak[this.#metric];
 
     const flattenedRolls = Object.values(context.filteredResults).flatMap(
       (f) => f.rolls,
@@ -524,7 +539,6 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
           }),
         ),
     };
-    debuglog("context", context);
     return context;
   }
 
@@ -546,6 +560,14 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
       this.#metrics[this.#metric].selected = false;
       this.#metric = metric;
       this.#metrics[metric].selected = true;
+      await this.render();
+    });
+
+    const sliderElement = this.element.querySelector(
+      'range-picker[name="minScore"]',
+    );
+    sliderElement.addEventListener("change", async (event) => {
+      this.#minScore = Number(event.target.value);
       await this.render();
     });
 

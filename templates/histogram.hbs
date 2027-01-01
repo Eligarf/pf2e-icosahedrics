@@ -35,9 +35,31 @@
   <br />
   <fieldset class="pf2e-icosahedrics.filters">
     <legend>{{localize "pf2e-icosahedrics.histogram.filters"}}</legend>
-    <button type="button" data-action="onClear">
-      <i class="fa-solid fa-filter-circle-xmark"></i>{{localize "pf2e-icosahedrics.histogram.clear"}}
-    </button>
+    <div class="form-group pf2e-icosahedrics-one-line">
+      <button type="button" data-action="onClear">
+        <i class="fa-solid fa-filter-circle-xmark"></i> {{localize "pf2e-icosahedrics.histogram.clear"}}
+      </button>
+      {{#if scoreable}}
+        <label class="pf2e-icosahedrics-checkbox">
+          <input
+            data-action="onScore"
+            type="checkbox"
+            {{checked scoreFilter}}
+          />
+          {{localize "pf2e-icosahedrics.histogram.score"}}
+        </label>
+        <range-picker
+          name="minScore"
+          id="min-score-filter"
+          value="{{minScore}}"
+          min="0"
+          max="{{maxScore}}"
+          step="0.1"
+          {{disabled (not scoreFilter)}}
+        ></range-picker>
+      {{/if}}
+    </div>
+    <br />
     <div class="form-group">
       <label><h3>{{localize "pf2e-icosahedrics.histogram.rollers"}}</h3></label>
       {{#each rollers}}

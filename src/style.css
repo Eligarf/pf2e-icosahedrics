@@ -39,3 +39,35 @@
   height: 10px;
   background-color: gray;
 }
+
+.pf2e-icosahedrics-one-line {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pf2e-icosahedrics-one-line button {
+  flex: 0 0 auto;
+  width: auto;
+  white-space: nowrap;
+}
+
+.pf2e-icosahedrics-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.pf2e-icosahedrics-one-line input[type="checkbox"],
+.pf2e-icosahedrics-one-line label {
+  flex: 0 0 auto;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.pf2e-icosahedrics-one-line range-picker {
+  flex: 1 1 auto;
+  min-width: 100px;
+}

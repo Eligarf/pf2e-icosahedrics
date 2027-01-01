@@ -34,6 +34,7 @@
       "selectors": "Selectors",
       "filters": "Filters",
       "clear": "Clear Filters",
+      "score": "Enable Metric High-Pass Filter",
       "sessions": "Sessions",
       "rollers": "Rollers",
       "types": "Types",
