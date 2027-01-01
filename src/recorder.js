@@ -16,6 +16,8 @@ const TOOLBELT = "pf2e-toolbelt";
 const UTILITY = "pf2e-flatcheck-helper";
 const UNTRUSTED_TYPES = ["saving-throw"];
 
+const CONTENT_PATTERN = /<ul>.*?<\/ul>\s(.*)/s;
+
 export function isIcosahedrics(doc) {
   return !!doc.flags[MODULE_ID];
 }
@@ -326,12 +328,15 @@ async function onToolbeltRolls(journal, message, sources, variant, actors) {
 function findPreviousCursor(journal) {
   return journal.pages.contents.reduce(
     (latest, page) => {
-      const cursor = page.getFlag(MODULE_ID, "cursor");
-      return cursor?.lastTimestamp > latest.lastTimestamp ? cursor : latest;
+      const cursor = page.getFlag(MODULE_ID, "cursor") ?? {};
+      return cursor?.lastTimestamp > latest.lastTimestamp
+        ? { ...cursor, pageId: page.id }
+        : latest;
     },
     {
       lastTimestamp: 0,
       idsAtTimestamp: [],
+      pageId: null,
     },
   );
 }
@@ -405,7 +410,7 @@ export async function scanNewMessages(journal, cursor) {
   };
 }
 
-async function recordRolls(journal, cursor, rolls) {
+function extractRolls(journal, rolls) {
   const badges = Object.fromEntries(
     Object.values(journal.flags[MODULE_ID].badges).map((b) => [b.id, b.alias]),
   );
@@ -430,38 +435,85 @@ async function recordRolls(journal, cursor, rolls) {
     timeStyle: "short",
   });
   const when = fullFormatter.formatRange(earliest, latest);
-  const pageNum = journal.pages.size;
   const rollcall = Object.values(participants)
     .sort((a, b) => a.localeCompare(b))
     .join(", ");
+  const content = `<ul>
+      <li>${when}</li>
+      <li>Rollers: ${rollcall}</li>
+      <li>${trimmedRolls.length} rolls captured</li>
+      <li>@Icosahedrics{Session Histogram}</li>
+    </ul>`;
+  return {
+    trimmedRolls,
+    content,
+  };
+}
+
+async function recordRolls(journal, cursor, rolls) {
+  const { trimmedRolls, content } = extractRolls(journal, rolls);
+  const pageNum = journal.pages.size;
   const pageName = `Session ${pageNum}`;
   const page = {
     name: pageName,
     type: "text",
     text: {
       format: CONST.JOURNAL_ENTRY_PAGE_FORMATS.HTML,
-      content: `<ul>
-        <li>${when}</li>
-        <li>Rollers: ${rollcall}</li>
-        <li>${trimmedRolls.length} rolls captured</li>
-        <li>@Icosahedrics{Session Histogram}</li>
-      </ul>`,
+      content,
     },
     flags: {
       [MODULE_ID]: { rolls: trimmedRolls, cursor },
     },
   };
-  log(
-    `Creating ${page.name}, captured ${trimmedRolls.length} rolls during ${when}`,
-    page,
-  );
+  log(`Creating ${page.name}, captured ${trimmedRolls.length} rolls`, page);
   return journal.createEmbeddedDocuments("JournalEntryPage", [page]);
+}
+
+async function appendRolls(journal, page, cursor, rolls) {
+  const oldRolls = page.flags[MODULE_ID]?.rolls ?? [];
+  const mergedRolls = [...oldRolls, ...rolls];
+  const { trimmedRolls, content } = extractRolls(journal, mergedRolls);
+  const match = page.text.content.match(CONTENT_PATTERN);
+  const addendum = match ? match[1] : "";
+  const newContent = content + addendum;
+  return page.update({
+    text: {
+      content: newContent,
+    },
+    flags: {
+      [MODULE_ID]: {
+        rolls: trimmedRolls,
+        cursor,
+      },
+    },
+  });
 }
 
 export async function recordSession(journal) {
   const previousCursor = findPreviousCursor(journal);
   const { cursor, rolls } = await scanNewMessages(journal, previousCursor);
-  if (rolls.length) return recordRolls(journal, cursor, rolls);
+  if (!rolls.length) {
+    return ui.notifications.info(
+      localizeString(`${MODULE_ID}.journal.noRolls`),
+    );
+  }
+  return recordRolls(journal, cursor, rolls);
+}
+
+export async function appendToSession(journal) {
+  const previousCursor = findPreviousCursor(journal);
+  const { cursor, rolls } = await scanNewMessages(journal, previousCursor);
+  if (!rolls.length) {
+    return ui.notifications.info(
+      localizeString(`${MODULE_ID}.journal.noRolls`),
+    );
+  }
+  const pageId = previousCursor?.pageId;
+  const page = journal.pages.get(pageId);
+  if (!page) return recordRolls(journal, cursor, rolls);
+
+  cursor.pageId = pageId;
+  return appendRolls(journal, page, cursor, rolls);
 }
 
 Hooks.once("ready", async () => {

@@ -1,3 +1,7 @@
+# v2.1.0
+
+- Added an append to latest session option rather than always having to make a new session
+
 # v2.0.0
 
 - Use 'metric' instead of 'mode'

@@ -42,8 +42,8 @@
       }
     ]
   },
-  "esmodules": ["dist/main.min.js"],
-  "styles": ["dist/style.min.css"],
+  "esmodules": ["dist/main.js"],
+  "styles": ["dist/style.css"],
   "languages": [
     {
       "lang": "en",

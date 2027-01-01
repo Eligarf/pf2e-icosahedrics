@@ -6,7 +6,9 @@
     "bias": "BIAS",
     "journal": {
       "record": "Scan Chat Messages for d20 Rolls",
-      "histogram": "Icosahedrics Histogram"
+      "append": "Scan & Append to latest session",
+      "histogram": "Icosahedrics Histogram",
+      "noRolls": "No new d20 rolls found"
     },
     "flush": {
       "title": "PF2e Icosahedrics",

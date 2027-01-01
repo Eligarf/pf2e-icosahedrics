@@ -4,10 +4,10 @@
   "description": "[![License](https://img.shields.io/github/license/eligarf/pf2e-icosahedrics?label=License)](LICENSE)\r [![Latest Version](https://img.shields.io/github/v/release/eligarf/pf2e-icosahedrics?display_name=tag&sort=semver&label=Latest%20Version)](https://github.com/eligarf/pf2e-icosahedrics/releases/latest)\r ![Foundry Version](https://img.shields.io/endpoint?url=https://foundryshields.com/version?url=https%3A%2F%2Fraw.github.com%2Feligarf%2Fpf2e-icosahedrics%2Fmain%2Fmodule.json)",
   "main": "index.js",
   "scripts": {
-    "build:js": "esbuild src/main.js --bundle --minify --sourcemap --format=esm --outfile=dist/main.min.js",
-    "build:css": "esbuild src/style.css --bundle --minify --outfile=dist/style.min.css",
-    "watch:js": "esbuild src/main.js --bundle --minify --sourcemap --format=esm --outfile=dist/main.min.js --watch",
-    "watch:css": "esbuild src/style.css --bundle --minify --outfile=dist/style.min.css --watch",
+    "build:js": "esbuild src/main.js --bundle --splitting --minify --sourcemap --format=esm --outdir=dist",
+    "build:css": "esbuild src/style.css --bundle --minify --outfile=dist/style.css",
+    "watch:js": "esbuild src/main.js --bundle --splitting --minify --sourcemap --format=esm --outdir=dist --watch",
+    "watch:css": "esbuild src/style.css --bundle --minify --outfile=dist/style.css --watch",
     "build": "npm run build:js && npm run build:css"
   },
   "repository": {
