@@ -60,30 +60,38 @@
       {{/if}}
     </div>
     <br />
-    <div class="form-group">
-      <label><h3>{{localize "pf2e-icosahedrics.histogram.rollers"}}</h3></label>
-      {{#each rollers}}
-        <input
-          data-action="onRoller"
-          type="checkbox"
-          name="roller-{{@key}}"
-          {{checked enabled}}
-        />
-        <label>{{name}}</label>
-      {{/each}}
+    <div class="form-group pf2e-icosahedrics-rollers">
+      <h3 class="pf2e-icosahedrics-rollers-heading">{{localize "pf2e-icosahedrics.histogram.rollers"}}</h3>
+      <div class="pf2e-icosahedrics-rollers-list">
+        {{#each rollers}}
+          <label class="pf2e-icosahedrics-roller">
+          <input
+            data-action="onRoller"
+            type="checkbox"
+            name="roller-{{@key}}"
+            {{checked enabled}}
+          />
+            <span>{{name}}</span>
+          </label>
+        {{/each}}
+      </div>
     </div>
     <br />
-    <div class="form-group">
-      <label><h3>{{localize "pf2e-icosahedrics.histogram.domains"}}</h3></label>
-      {{#each domains}}
-        <input
-          data-action="onDomain"
-          type="checkbox"
-          name="domain-{{@key}}"
-          {{checked enabled}}
-        />
-        <label>{{@key}}</label>
-      {{/each}}
+    <div class="form-group pf2e-icosahedrics-domains">
+      <h3 class="pf2e-icosahedrics-domains-heading">{{localize "pf2e-icosahedrics.histogram.domains"}}</h3>
+      <div class="pf2e-icosahedrics-domains-list">
+        {{#each domains}}
+          <label class="pf2e-icosahedrics-domain">
+          <input
+            data-action="onDomain"
+            type="checkbox"
+            name="domain-{{@key}}"
+            {{checked enabled}}
+          />
+            <span>{{@key}}</span>
+          </label>
+        {{/each}}
+      </div>
     </div>
   </div>
 </fieldset>

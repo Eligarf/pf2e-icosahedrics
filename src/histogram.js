@@ -386,25 +386,18 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
         for (let [k] of inRollers) {
           switch (this.#metric) {
             case "raw":
+            case "venom":
             case "spite": {
               const sources = r.sources;
               if (!sources) return false;
               if (!sources.includes(k)) return false;
               break;
             }
+            case "bias":
             case "malice": {
               const targets = r.targets;
               if (!targets) return false;
               if (!targets.includes(k)) return false;
-              break;
-            }
-            case "venom":
-            case "bias": {
-              let t = [];
-              if ("sources" in r) t.push(...r.sources);
-              if ("targets" in r) t.push(...r.targets);
-              if (!t.length) return false;
-              if (!t.includes(k)) return false;
               break;
             }
           }
@@ -422,25 +415,17 @@ class Histogram extends HandlebarsApplicationMixin(ApplicationV2) {
         switch (this.#metric) {
           case "spite":
           case "raw":
+          case "venom":
             for (let s of r.sources ?? []) {
               accrueRoller(s);
             }
             break;
           case "malice":
+          case "bias":
             for (let t of r.targets ?? []) {
               accrueRoller(t);
             }
             break;
-          case "venom":
-          case "bias": {
-            let t = [];
-            if ("sources" in r) t.push(...r.sources);
-            if ("targets" in r) t.push(...r.targets);
-            for (let s of t) {
-              accrueRoller(s);
-            }
-            break;
-          }
         }
         return true;
       });

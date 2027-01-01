@@ -2,6 +2,8 @@
 
 - Option to append to latest session rather than always having to make a new session
 - Added high-pass metric filter
+- Keep checkboxes bound to their labels when wrapping the rollers or domains
+- Tightened the roller focus for MALICE and BIAS metrics
 
 # v2.0.0
 

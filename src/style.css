@@ -71,3 +71,32 @@
   flex: 1 1 auto;
   min-width: 100px;
 }
+
+.pf2e-icosahedrics-domains,
+.pf2e-icosahedrics-rollers {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+
+.pf2e-icosahedrics-domains-heading,
+.pf2e-icosahedrics-rollers-heading {
+  margin: 0;
+}
+
+.pf2e-icosahedrics-domains-list,
+.pf2e-icosahedrics-roller-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+
+.pf2e-icosahedrics-domain,
+.pf2e-icosahedrics-roller {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+  margin: 0;
+}

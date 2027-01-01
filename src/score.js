@@ -10,17 +10,6 @@ const SPITE_CF_IGNORES = [
 ];
 const MALICE_CF_IGNORES = ["flat-check", "initiative", "undefined"];
 
-function getOutcome(face, margin) {
-  let outcome;
-  if (margin >= 10) outcome = 3;
-  else if (margin >= 0) outcome = 2;
-  else if (margin <= -10) outcome = 0;
-  else outcome = 1;
-  if (face === 20) outcome = Math.min(3, outcome + 1);
-  else if (face === 1) outcome = Math.max(0, outcome - 1);
-  return outcome;
-}
-
 function computeWinningFaces(needed) {
   if (needed <= -9) return 20;
   else if (needed <= 1) return 19;
@@ -187,4 +176,62 @@ export function findDomainClusters(rolls, { minSize = 2 } = {}) {
   results.sort((a, b) => b.count - a.count || b.dups.length - a.dups.length);
 
   return results;
+}
+
+function findLongestStreak(rolls, metric) {
+  let best = null;
+  let current = [];
+  const evaluate = () => {
+    if (current.length === 0) return;
+    const totalScore = current.reduce((sum, r) => sum + r[metric]);
+    if (
+      !best ||
+      current.length > best.length ||
+      (current.length === best.length && totalScore > best.totalScore)
+    ) {
+      best = current;
+    }
+    current = [];
+  };
+
+  for (const roll of rolls) {
+    if (roll[metric] > 0) current.push(roll);
+    else evaluate();
+  }
+  evaluate();
+  return best;
+}
+
+function findDeepestStreak(rolls, metric) {
+  if (!rolls.length) return [];
+  let maxDepth = 0;
+  let currentDepth = 0;
+  let startIndex = 0;
+  let bestRange = null;
+
+  for (let i = 0; i < rolls.length; ++i) {
+    const roll = rolls[i];
+    const score = roll[metric];
+    if (currentDepth + score > 0) {
+      currentDepth += score;
+      if (currentDepth > maxDepth) {
+        maxDepth = currentDepth;
+        bestRange = [startIndex, i];
+      }
+    } else {
+      currentDepth = 0;
+      startIndex = i + 1;
+    }
+  }
+  if (!bestRange) return [];
+  const slice = rolls.slice(bestRange[0], bestRange[1] + 1);
+  return slice;
+}
+
+export function findStreaks(rolls, metric) {
+  const timeline = [...rolls].filter((r) => metric in r);
+  return {
+    longest: findLongestStreak(timeline, metric),
+    deepest: findDeepestStreak(timeline, metric),
+  };
 }
